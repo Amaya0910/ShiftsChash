@@ -214,3 +214,64 @@ def test_meta_fecha_pasada_y_orden():
                                  start_date=date.today() + timedelta(days=10), end_date=date.today() + timedelta(days=1))
     with pytest.raises(ValidationError):
         schemas.SavingGoalCreate(name="   ", target_amount=1000)
+
+
+# ── Camino básico de los validadores ligados a los formularios ───────────────
+# F1: schemas._validar_monto (campo «Monto» del formulario de transacción), V(G) = 4
+@pytest.mark.parametrize("camino,monto,es_valido", [
+    ("C1", None, True),        # 1-2-8: el campo no se envía (edición parcial)
+    ("C2", 0, False),          # 1-3-4-8: monto <= 0
+    ("C3", 10**13, False),     # 1-3-5-6-8: monto mayor que el máximo (D-02)
+    ("C4", 50_000, True),      # 1-3-5-7-8: monto válido
+])
+def test_camino_basico_validar_monto(camino, monto, es_valido):
+    if es_valido:
+        assert schemas._validar_monto(monto) == monto
+    else:
+        with pytest.raises(ValueError):
+            schemas._validar_monto(monto)
+
+
+# F2: BudgetCreate.unique_requires_dates (período «Único» del formulario de presupuesto), V(G) = 5
+@pytest.mark.parametrize("camino,periodo,inicio,fin,es_valido", [
+    ("C1", "monthly", None, None, True),                            # 1-7-8
+    ("C2", "unique", None, date(2026, 12, 31), False),              # 1-2-4-8: sin fecha de inicio
+    ("C3", "unique", date(2026, 12, 1), None, False),               # 1-2-3-4-8: sin fecha de fin
+    ("C4", "unique", date(2026, 12, 31), date(2026, 12, 1), False), # 1-2-3-5-6-8: fechas invertidas
+    ("C5", "unique", date(2026, 12, 1), date(2026, 12, 31), True),  # 1-2-3-5-7-8: fechas ordenadas
+])
+def test_camino_basico_presupuesto_unico(camino, periodo, inicio, fin, es_valido):
+    datos = dict(category_id=1, name="Mercado", amount=600_000, period_type=periodo,
+                 month=12, year=2026, start_date=inicio, end_date=fin)
+    if es_valido:
+        assert schemas.BudgetCreate(**datos).period_type == periodo
+    else:
+        with pytest.raises(ValidationError):
+            schemas.BudgetCreate(**datos)
+
+
+# ── Clases y límites de los formularios que no tenían prueba ────────────────
+@pytest.mark.parametrize("campo,valor,es_valido", [
+    ("period_type", "yearly", False),   # F2: período fuera del conjunto
+    ("year", 1999, False),              # F2: año bajo el límite inferior
+    ("year", 2000, True),               # F2: año en el límite inferior
+    ("year", 2100, True),               # F2: año en el límite superior
+    ("year", 2101, False),              # F2: año sobre el límite superior
+])
+def test_presupuesto_periodo_y_anio(campo, valor, es_valido):
+    datos = dict(category_id=1, name="Mercado", amount=600_000, period_type="monthly", month=12, year=2026)
+    datos[campo] = valor
+    if es_valido:
+        assert getattr(schemas.BudgetCreate(**datos), campo) == valor
+    else:
+        with pytest.raises(ValidationError):
+            schemas.BudgetCreate(**datos)
+
+
+@pytest.mark.parametrize("objetivo,es_valido", [(0, False), (-1000, False), (1000, True)])
+def test_meta_monto_objetivo(objetivo, es_valido):
+    if es_valido:
+        assert schemas.SavingGoalCreate(name="Viaje", target_amount=objetivo).target_amount == objetivo
+    else:
+        with pytest.raises(ValidationError):
+            schemas.SavingGoalCreate(name="Viaje", target_amount=objetivo)

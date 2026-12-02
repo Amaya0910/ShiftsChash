@@ -1,0 +1,38 @@
+============================= test session starts =============================
+collecting ... collected 75 items / 42 deselected / 33 selected
+
+tests/test_unitarias.py::test_rango_diario_con_fecha PASSED
+tests/test_unitarias.py::test_rango_diario_permanente_usa_hoy PASSED
+tests/test_unitarias.py::test_rango_semanal_lunes_a_domingo PASSED
+tests/test_unitarias.py::test_rango_mensual_valores_limite[2-2028-29] PASSED
+tests/test_unitarias.py::test_rango_mensual_valores_limite[2-2026-28] PASSED
+tests/test_unitarias.py::test_rango_mensual_valores_limite[12-2026-31] PASSED
+tests/test_unitarias.py::test_rango_mensual_valores_limite[1-2026-31] PASSED
+tests/test_unitarias.py::test_rango_mensual_valores_limite[4-2026-30] PASSED
+tests/test_unitarias.py::test_rango_mensual_permanente_ignora_mes PASSED
+tests/test_unitarias.py::test_camino_basico_rango_mensual[C1-True-2-2028-esperado0] PASSED
+tests/test_unitarias.py::test_camino_basico_rango_mensual[C2-False-2-2028-esperado1] PASSED
+tests/test_unitarias.py::test_camino_basico_rango_mensual[C3-False-None-2027-esperado2] PASSED
+tests/test_unitarias.py::test_camino_basico_rango_mensual[C4-False-4-None-esperado3] PASSED
+tests/test_unitarias.py::test_camino_basico_rango_mensual[C5-False-None-None-esperado4] PASSED
+tests/test_unitarias.py::test_rango_semanal_permanente_usa_semana_actual PASSED
+tests/test_unitarias.py::test_rango_unico PASSED
+tests/test_unitarias.py::test_rango_por_defecto PASSED
+tests/test_unitarias.py::test_presupuesto_mes_invalido[0] PASSED
+tests/test_unitarias.py::test_presupuesto_mes_invalido[13] PASSED
+tests/test_unitarias.py::test_presupuesto_mes_invalido[-1] PASSED
+tests/test_unitarias.py::test_presupuesto_mes_limite_valido[1] PASSED
+tests/test_unitarias.py::test_presupuesto_mes_limite_valido[12] PASSED
+tests/test_unitarias.py::test_presupuesto_unico_exige_fechas_ordenadas PASSED
+tests/test_unitarias.py::test_camino_basico_presupuesto_unico[C1-monthly-None-None-True] PASSED
+tests/test_unitarias.py::test_camino_basico_presupuesto_unico[C2-unique-None-fin1-False] PASSED
+tests/test_unitarias.py::test_camino_basico_presupuesto_unico[C3-unique-inicio2-None-False] PASSED
+tests/test_unitarias.py::test_camino_basico_presupuesto_unico[C4-unique-inicio3-fin3-False] PASSED
+tests/test_unitarias.py::test_camino_basico_presupuesto_unico[C5-unique-inicio4-fin4-True] PASSED
+tests/test_unitarias.py::test_presupuesto_periodo_y_anio[period_type-yearly-False] PASSED
+tests/test_unitarias.py::test_presupuesto_periodo_y_anio[year-1999-False] PASSED
+tests/test_unitarias.py::test_presupuesto_periodo_y_anio[year-2000-True] PASSED
+tests/test_unitarias.py::test_presupuesto_periodo_y_anio[year-2100-True] PASSED
+tests/test_unitarias.py::test_presupuesto_periodo_y_anio[year-2101-False] PASSED
+
+====================== 33 passed, 42 deselected in 2.36s ======================

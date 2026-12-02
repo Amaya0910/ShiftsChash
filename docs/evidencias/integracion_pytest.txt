@@ -1,0 +1,45 @@
+============================= test session starts =============================
+collecting ... collected 40 items
+
+test_d06_credenciales_codificadas_ya_no_funcionan PASSED
+test_d06_token_de_usuario_999_rechazado PASSED
+test_pi01_sin_token_responde_401 PASSED
+test_rnf01_contrasena_se_guarda_con_hash_bcrypt PASSED
+test_rnf03_cors_solo_origenes_permitidos PASSED
+test_salud_consulta_la_base PASSED
+test_salud_responde_503_si_la_base_falla PASSED
+test_ps07_api_envia_cabecera_nosniff PASSED
+test_registro_correo_duplicado PASSED
+test_login_contrasena_incorrecta PASSED
+test_pi02_registrar_y_listar_transaccion PASSED
+test_pi03_categoria_inexistente_404 PASSED
+test_pi11_monto_invalido_422 PASSED
+test_pi15_aislamiento_entre_usuarios PASSED
+test_pi14_editar_transaccion_con_categoria_ajena_404 PASSED
+test_pi08_recurrente_genera_instancia_sin_duplicar PASSED
+test_pi04_d04_porcentaje_supera_100 PASSED
+test_presupuesto_solo_suma_gastos_del_rango PASSED
+test_editar_presupuesto_solo_cambia_campos_enviados PASSED
+test_pi09_d03_mes_invalido_422 PASSED
+test_presupuesto_ajeno_404 PASSED
+test_pi05_d05_no_elimina_categoria_con_transacciones PASSED
+test_elimina_categoria_sin_transacciones PASSED
+test_no_elimina_categoria_predeterminada PASSED
+test_pi12_d01_meta_pequena_sin_cuotas_negativas PASSED
+test_pi10_d07_meta_sin_fecha_final PASSED
+test_d08_meta_usa_moneda_del_usuario PASSED
+test_pi06_marcar_dias_y_progreso PASSED
+test_pi07_editar_meta_regenera_plan PASSED
+test_d15_marcar_dia_fuera_del_plan_422 PASSED
+test_meta_ajena_404 PASSED
+test_pi13_d11_eliminar_cuenta_con_datos_asociados PASSED
+test_pi13_d11_eliminar_categoria_elimina_sus_presupuestos PASSED
+test_pi16_perfil_actualiza_datos_y_moneda PASSED
+test_pi16_cambio_de_contrasena_exige_la_actual PASSED
+test_pi16_foto_de_perfil PASSED
+test_pi17_google_crea_cuenta_y_devuelve_jwt PASSED
+test_pi17_google_token_invalido_o_sin_correo PASSED
+test_editar_categoria_propia PASSED
+test_consultar_y_eliminar_meta PASSED
+
+======================= 40 passed in 181.66s (0:03:01) ========================

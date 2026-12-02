@@ -7,7 +7,7 @@ Medir el software es asignar valores numéricos a atributos del producto para ev
 
 Cada métrica se calculó dos veces: sobre el commit \codigo{0efe28b} (\textbf{antes}, el código de la entrega anterior) y sobre la rama \codigo{fix/defectos} (\textbf{después} de la refactorización y las correcciones). Así se ve el efecto de las mejoras.
 
-\section{Objetivos}
+\subsection{Objetivos}
 
 \begin{itemize}
   \item Cuantificar el tamaño de ShiftCash por lenguaje y comparar tres herramientas de conteo.
@@ -16,11 +16,11 @@ Cada métrica se calculó dos veces: sobre el commit \codigo{0efe28b} (\textbf{a
   \item Mostrar el antes y el después de las mejoras y proponer las que faltan.
 \end{itemize}
 
-\section{Alcance}
+\subsection{Alcance}
 
 El tamaño se mide sobre todo el código del producto (backend, frontend, estilos y configuración), sin \codigo{node_modules}, \codigo{package-lock.json}, la carpeta \codigo{docs/} ni los recursos binarios; el código de pruebas se reporta aparte. Las métricas orientadas a clases se aplican al backend en Python, y la complejidad aproximada, también a los componentes JSX. Las métricas externas se aplican a la aplicación desplegada cuando es posible y, si no, a la ejecución local de la Segunda parte.
 
-\section{Tipos de métricas y herramientas}
+\subsection{Tipos y herramientas de métricas}
 
 \begin{table}[H]
 \caption{Modelos y herramientas de medición}
@@ -39,7 +39,7 @@ Calidad externa & ISO/IEC 25010 y 25023 & pytest, Cypress, Selenium, JMeter, ZAP
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\section{Modelo de medición: GQM}
+\subsubsection{Selección de las métricas: modelo GQM}
 
 Seleccionamos las métricas con el enfoque \textbf{GQM} (\emph{Goal-Question-Metric}) de \textcite{basili1988}: cada medición responde a una pregunta, y cada pregunta permite saber si se cumple un objetivo de calidad. Así ninguna métrica se toma porque sí: todas sirven para decidir algo.
 
@@ -69,7 +69,7 @@ G5. Funcionar en los entornos de los usuarios & Q9. ¿Se puede instalar, mover y
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\section{Métricas internas}
+\section{Medición del software: atributos internos}
 
 \subsection{Tamaño del código}
 

@@ -12,35 +12,35 @@ Antes de la sesión, el equipo verificó los casos con el guion de Selenium (Ap�
 \subsection{Diseño de los casos de prueba}
 
 {\footnotesize\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{L{1.1cm} L{1.3cm} L{3.2cm} L{4.6cm} L{3.2cm}}
-\caption{Guion de los casos de prueba de aceptación}\label{tab:pa}\\
+\begin{longtable}{L{1.1cm} L{1.3cm} L{2.4cm} L{4.2cm} L{2.8cm} L{1.4cm}}
+\caption{Diseño de los casos de prueba de aceptación y resultado con el usuario final (\resFechaSesion)}\label{tab:pa}\\
 \toprule
-ID & Req. & Escenario & Pasos y datos & Resultado esperado \\
+ID & Requisito asociado & Escenario de negocio & Datos de entrada y pasos de ejecución & Resultado esperado & Resultado obtenido \\
 \midrule
 \endfirsthead
 \toprule
-ID & Req. & Escenario & Pasos y datos & Resultado esperado \\
+ID & Requisito asociado & Escenario de negocio & Datos de entrada y pasos de ejecución & Resultado esperado & Resultado obtenido \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-PA-01 & RNF04 & Ruta privada sin sesión & Abrir \codigo{/dashboard} sin haber iniciado sesión & Redirige a \codigo{/login} \\
-PA-10 & RF01, RF02 & Registrarse e iniciar sesión & Crear una cuenta con correo y contraseña de 8+ caracteres; cerrar sesión; iniciar sesión (opcional: con Google) & Entra al dashboard con su nombre \\
-PA-02 & RF03, RF08 & Registrar un gasto & «+ Transacción»: gasto de 45\,000 en Alimentación, «Almuerzo» & Aparece en el historial y el total gastado sube 45\,000 \\
-PA-03 & RF04 & Ingreso recurrente & Ingreso de 2\,500\,000, Salario, recurrente mensual & Queda marcado como recurrente (ícono en el historial) \\
-PA-04 & RF04 & Recurrente sin frecuencia & Activar «recurrente» sin elegir frecuencia y guardar & No se guarda y se pide la frecuencia \\
-PA-11 & RF06 & Editar y eliminar una transacción & Abrir el detalle de «Almuerzo», cambiar el monto a 40\,000; luego eliminarla & El cambio se refleja; al eliminarla desaparece y el total baja \\
-PA-12 & RF07 & Filtrar el historial & Buscar «Almuerzo»; filtrar por tipo gasto y por fechas & Solo se ven las transacciones que cumplen el filtro \\
-PA-16 & RF10 & Gestionar categorías & Crear la categoría «Mascotas»; registrar un gasto en ella; intentar eliminarla & Se crea; al eliminarla con transacciones aparece un mensaje que lo impide \\
-PA-05 & RF11 & Crear un presupuesto & Presupuesto «Comida del mes», Alimentación, 600\,000, mensual del mes actual & Aparece la tarjeta con el gasto ya registrado \\
-PA-06 & RF12 & Presupuesto superado & Registrar gastos de Alimentación hasta superar 600\,000 & La tarjeta muestra el porcentaje real ($> 100$\,\%) en rojo \\
-PA-17 & RF13, RF18 & Editar presupuesto y meta & Cambiar el monto del presupuesto; cambiar la fecha final de una meta & Se recalculan el porcentaje y el plan \\
-PA-14 & RF14 & Alerta de umbral & Con el umbral en 80\,\%, superar el 80\,\% del presupuesto total & El resumen muestra la alerta \\
-PA-07 & RF15, RF16 & Crear una meta & Meta de 1\,000 con fin en 14 días & 15 casilleros, ninguno negativo; suma 1\,000 \\
-PA-08 & RF15 & Monto no redondo & Meta de 1\,500 & Mensaje «El monto debe ser un número redondo (múltiplo de 1000)» \\
-PA-09 & RF17 & Marcar días & Marcar los días 1 a 3 y «Guardar días» & «Guardado» y porcentaje actualizado \\
-PA-13 & RF09 & Ver gráficas & Abrir Gráficas y cambiar el período & Los totales coinciden con el resumen \\
-PA-15 & RF19, RF20 & Perfil y tema & Cambiar el nombre, la moneda y el tema; recargar & Los cambios se conservan \\
+PA-01 & RNF04 & Ruta privada sin sesión & Abrir \codigo{/dashboard} sin haber iniciado sesión & Redirige a \codigo{/login} & Aceptado \\
+PA-10 & RF01, RF02 & Registrarse e iniciar sesión & Crear una cuenta con correo y contraseña de 8+ caracteres; cerrar sesión; iniciar sesión (opcional: con Google) & Entra al dashboard con su nombre & Aceptado \\
+PA-02 & RF03, RF08 & Registrar un gasto & «+ Transacción»: gasto de 45\,000 en Alimentación, «Almuerzo» & Aparece en el historial y el total gastado sube 45\,000 & Aceptado \\
+PA-03 & RF04 & Ingreso recurrente & Ingreso de 2\,500\,000, Salario, recurrente mensual & Queda marcado como recurrente (ícono en el historial) & Aceptado \\
+PA-04 & RF04 & Recurrente sin frecuencia & Activar «recurrente» sin elegir frecuencia y guardar & No se guarda y se pide la frecuencia & Aceptado \\
+PA-11 & RF06 & Editar y eliminar una transacción & Abrir el detalle de «Almuerzo», cambiar el monto a 40\,000; luego eliminarla & El cambio se refleja; al eliminarla desaparece y el total baja & Aceptado \\
+PA-12 & RF07 & Filtrar el historial & Buscar «Almuerzo»; filtrar por tipo gasto y por fechas & Solo se ven las transacciones que cumplen el filtro & Aceptado \\
+PA-16 & RF10 & Gestionar categorías & Crear la categoría «Mascotas»; registrar un gasto en ella; intentar eliminarla & Se crea; al eliminarla con transacciones aparece un mensaje que lo impide & Aceptado \\
+PA-05 & RF11 & Crear un presupuesto & Presupuesto «Comida del mes», Alimentación, 600\,000, mensual del mes actual & Aparece la tarjeta con el gasto ya registrado & Aceptado \\
+PA-06 & RF12 & Presupuesto superado & Registrar gastos de Alimentación hasta superar 600\,000 & La tarjeta muestra el porcentaje real ($> 100$\,\%) en rojo & Aceptado \\
+PA-17 & RF13, RF18 & Editar presupuesto y meta & Cambiar el monto del presupuesto; cambiar la fecha final de una meta & Se recalculan el porcentaje y el plan & Aceptado \\
+PA-14 & RF14 & Alerta de umbral & Con el umbral en 80\,\%, superar el 80\,\% del presupuesto total & El resumen muestra la alerta & Aceptado \\
+PA-07 & RF15, RF16 & Crear una meta & Meta de 1\,000 con fin en 14 días & 15 casilleros, ninguno negativo; suma 1\,000 & Aceptado \\
+PA-08 & RF15 & Monto no redondo & Meta de 1\,500 & Mensaje «El monto debe ser un número redondo (múltiplo de 1000)» & Aceptado \\
+PA-09 & RF17 & Marcar días & Marcar los días 1 a 3 y «Guardar días» & «Guardado» y porcentaje actualizado & Aceptado \\
+PA-13 & RF09 & Ver gráficas & Abrir Gráficas y cambiar el período & Los totales coinciden con el resumen & Aceptado \\
+PA-15 & RF19, RF20 & Perfil y tema & Cambiar el nombre, la moneda y el tema; recargar & Los cambios se conservan & Aceptado \\
 \end{longtable}
 }
 \vspace{-1em}
