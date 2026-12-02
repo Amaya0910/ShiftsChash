@@ -22,5 +22,5 @@ python docs/scripts/metricas.py frontend
 Titulo 'Suite de Chidamber y Kemerer'
 python docs/scripts/metricas.py ck
 
-Titulo 'Estimación: cinco modelos y presupuesto'
+Titulo 'Estimación: seis modelos y presupuesto'
 python docs/scripts/estimacion.py

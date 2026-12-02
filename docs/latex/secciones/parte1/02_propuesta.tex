@@ -1,19 +1,19 @@
 % =====================================================================
 % Primera parte – 2. Propuesta de solución
 % =====================================================================
-\section{Propuesta de solución}
+\section{Descripción del sistema}
 
 \subsection{Objetivos}
 
-\paragraph{Objetivo general.} Desarrollar una aplicación web que le permita a una persona registrar y clasificar sus ingresos y gastos, controlar la ejecución de sus presupuestos por categoría y período, y cumplir metas de ahorro mediante un plan diario con indicador de progreso.
+\paragraph{Objetivo general.} Desarrollar una aplicación web de finanzas personales que permita a estudiantes y trabajadores jóvenes registrar sus ingresos y gastos, controlar sus presupuestos por categoría y período y cumplir metas de ahorro con un plan diario, y verificar su calidad con pruebas, métricas y estimaciones de ingeniería de software.
 
 \paragraph{Objetivos específicos.}
 \begin{enumerate}[label=OE\arabic*., leftmargin=1.6cm]
-  \item Reducir el registro de un movimiento a un formulario único con validaciones en el cliente y en el servidor (ataca C1).
-  \item Calcular automáticamente el gasto ejecutado y el porcentaje real de cada presupuesto, y alertar cuando se supera el umbral configurado (ataca C2).
-  \item Generar sin intervención del usuario las transacciones recurrentes del día (ataca C3).
-  \item Convertir cada meta de ahorro en un plan de cuotas diarias sin valores negativos y mostrar su avance (ataca C4).
-  \item Verificar la calidad del producto con pruebas unitarias, de integración, de sistema y de aceptación, y con métricas basadas en ISO/IEC 25010 \parencite{iso25010}.
+  \item Analizar cómo controlan hoy sus finanzas los usuarios y especificar los requisitos funcionales y no funcionales del sistema.
+  \item Diseñar el sistema con los modelos de casos de uso, clases, secuencia, entidad-relación y componentes.
+  \item Implementar los módulos de transacciones, presupuestos y metas de ahorro, con el cálculo automático del gasto y del porcentaje de cada presupuesto, la generación de las transacciones recurrentes y el plan de cuotas diarias de cada meta (atacan las causas C1 a C4).
+  \item Validar el software con pruebas unitarias, de integración, de sistema y de aceptación con un usuario final.
+  \item Medir la calidad del producto con métricas internas y externas basadas en ISO/IEC 25010 \parencite{iso25010} y estimar su tamaño, esfuerzo y costo.
 \end{enumerate}
 
 \subsection{Usuarios y actores}
@@ -33,7 +33,7 @@ Google OAuth & Secundario, sistema externo & Valida la identidad del usuario cua
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\subsection{Descripción del sistema}\label{sec:descripcion}
+\subsection{Qué hace el sistema}\label{sec:descripcion}
 
 ShiftCash es una aplicación web cliente-servidor con dos subsistemas desacoplados que se comunican por HTTPS con una API REST/JSON:
 

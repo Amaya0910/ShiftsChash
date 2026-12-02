@@ -1,15 +1,5 @@
-============================= test session starts =============================
-platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
-rootdir: C:\Users\amaya\Desktop\Algo\backend
-configfile: pytest.ini
-testpaths: tests
-plugins: anyio-4.13.0, cov-7.1.0
-collected 97 items
-
-tests\test_integracion.py .......................................        [ 40%]
-tests\test_unitarias.py ................................................ [ 89%]
-..........                                                               [100%]
-
+........................................................................ [ 62%]
+...........................................                              [100%]
 =============================== tests coverage ================================
 ______________ coverage: platform win32, python 3.12.10-final-0 _______________
 
@@ -28,12 +18,11 @@ app\routes\savings.py                 32      0   100%
 app\routes\transactions.py            45      7    84%
 app\routes\users.py                   50      3    94%
 app\scheduler.py                      33      1    97%
-app\schemas.py                       254     15    94%
+app\schemas.py                       254     12    95%
 app\services\__init__.py               0      0   100%
 app\services\budget_service.py        59      0   100%
 app\services\category_service.py      11      0   100%
-app\services\saving_service.py       100      2    98%
+app\services\saving_service.py       104      2    98%
 ------------------------------------------------------
-TOTAL                                879     41    95%
-Coverage HTML written to dir ../docs/cobertura_html
-============================= 97 passed in 29.74s =============================
+TOTAL                                883     38    96%
+115 passed in 212.65s (0:03:32)

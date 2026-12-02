@@ -7,7 +7,7 @@ Esta parte documenta las pruebas de ShiftCash. Seguimos a \textcite{myers2011} y
 
 Las pruebas se ejecutaron dos veces. La \textbf{primera ejecución} (25 de octubre de 2026, sobre el commit \codigo{0efe28b}) encontró los defectos D-01 a D-10 (Apéndice \ref{ap:defectos}). La \textbf{segunda ejecución} (21 de noviembre de 2026, rama \codigo{fix/defectos}) se hizo después de corregirlos y encontró además D-11. Cada sección muestra el resultado de ambas ejecuciones.
 
-\section{Plan de pruebas}
+\section{Planificación de las pruebas}
 
 \subsection{Objetivos}
 
@@ -15,12 +15,12 @@ Las pruebas se ejecutaron dos veces. La \textbf{primera ejecución} (25 de octub
 
 \paragraph{Objetivos específicos.}
 \begin{enumerate}[label=OP\arabic*., leftmargin=1.6cm]
-  \item Verificar que los esquemas Pydantic rechazan montos, tipos, períodos y fechas inválidos con 422.
-  \item Cubrir todos los caminos independientes de \codigo{_toca_hoy}, del cálculo del período mensual de un presupuesto y de \codigo{generate_daily_amounts}.
-  \item Verificar la integración incremental de modelos, servicios, rutas y cliente en el flujo de cada caso de uso.
-  \item Medir la seguridad, el rendimiento, la usabilidad, la portabilidad, la fiabilidad y la mantenibilidad frente a los RNF de la Tabla \ref{tab:rnf}.
-  \item Validar con un usuario final, en la aplicación desplegada, que el sistema satisface los requisitos (porcentaje de RF aceptados).
-  \item Alcanzar una cobertura de líneas del backend de al menos 80\,\% (RNF09).
+  \item Verificar que los formularios de transacción, presupuesto y meta aceptan las clases válidas y rechazan las inválidas con un error 422, incluidos los valores límite.
+  \item Verificar que se recorren todos los caminos independientes de \codigo{_validar_monto}, \codigo{unique_requires_dates} y \codigo{generate_daily_amounts}.
+  \item Comprobar que los módulos se integran por capas sin errores y que los hilos de registrar transacción, gestionar presupuesto y gestionar meta funcionan de punta a punta.
+  \item Comprobar que la seguridad, el rendimiento, la usabilidad, la portabilidad, la fiabilidad y la mantenibilidad alcanzan los valores de la Tabla \ref{tab:rnf}.
+  \item Validar con un usuario final, en la aplicación desplegada, que el sistema cumple los requisitos funcionales.
+  \item Comprobar que la cobertura de líneas del backend es de al menos 80\,\% (RNF09).
 \end{enumerate}
 
 \subsection{Alcance}
@@ -43,54 +43,87 @@ Transversal & \codigo{get_current_user}, \codigo{PrivateRoute}, CORS, despliegue
 \tablenote{Fuera del alcance: la recuperación de contraseña y el inicio con Facebook, que no están implementados (Tabla \ref{tab:alcance}). Fuente: elaboración propia.}
 \end{table}
 
-\subsection{Estrategia: niveles, tipos, técnicas y herramientas}
+\subsection{Estrategias de pruebas}
 
 \begin{table}[H]
-\caption{Niveles, tipos, técnicas y herramientas de prueba}
+\caption{Niveles, técnicas, estrategias y herramientas de prueba}
 \label{tab:estrategia}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{1.9cm} L{2.5cm} L{3.8cm} Y}
+\begin{tabularx}{\linewidth}{L{2.2cm} L{3.4cm} L{3.6cm} Y}
 \toprule
-Nivel & Tipo & Técnica & Herramienta y justificación \\
+\multicolumn{4}{c}{Niveles, tipos y métodos de prueba} \\
 \midrule
-Unitario & Funcional y estructural & Clases de equivalencia, valores límite, camino básico \parencite{mccabe1976} & pytest \parencite{pytest2025} con pytest-cov: el backend es Python y la lógica crítica son funciones puras. \\
-Integración & Incremental ascendente; basada en hilos & Pruebas de API con base de datos real (SQLite con FK) y flujo E2E & pytest + \codigo{TestClient} de FastAPI; Cypress \parencite{cypress2025} contra la API y la SPA en ejecución. \\
-Sistema & Seguridad & Escaneo pasivo y activo (OWASP Top 10) & OWASP ZAP \parencite{zap2025,owasp2021}. \\
-Sistema & Rendimiento y fiabilidad & Carga: 50 usuarios, 60 s de rampa, 10 iteraciones & Apache JMeter \parencite{jmeter2025}. \\
-Sistema & Portabilidad & Compatibilidad entre navegadores y anchos & LambdaTest \parencite{lambdatest2025} y emulación móvil. \\
-Sistema & Usabilidad & Inspección heurística y tarea cronometrada & Navegador y usuarios reales (PU-06). \\
-Sistema & Mantenibilidad & Métricas estáticas & \codigo{docs/scripts/metricas.py}, ESLint, SonarQube \parencite{sonarqube2025}. \\
-Aceptación & Funcional de usuario & Escenarios derivados de los RF, ejecutados por un usuario final & Guion y acta (Apéndice \ref{ap:acta}); automatización de apoyo con Selenium \parencite{selenium2025}. \\
+Niveles de pruebas & Técnicas de pruebas & Modelos, estrategias o tipos & Herramientas de pruebas \\
+\midrule
+Pruebas unitarias & Caja negra: clases de equivalencia y valores límite & Prueba por módulo (F1, F2 y F3) a partir de los campos de su formulario & pytest 9.2.0 y pytest-cov 7.1.0 \\
+ & Caja blanca: camino básico \parencite{mccabe1976} & Grafo de flujo, complejidad ciclomática y un caso por camino independiente & pytest \\
+Pruebas de integración & Caja negra sobre la API & Incremental ascendente, basada en la arquitectura por capas & pytest con \codigo{TestClient} de FastAPI; Cypress 13.17.0 \\
+ & Caja negra sobre el flujo de un caso de uso & Basada en hilos: diagrama de secuencia, tabla de estados y tabla de valores & pytest; Cypress \\
+Pruebas de sistemas & Escaneo pasivo y activo (OWASP Top 10) & Seguridad & OWASP ZAP 2.16.1 \\
+ & Carga con 50 usuarios virtuales & Rendimiento & Apache JMeter 5.6.3 \\
+ & Auditoría de accesibilidad y tarea cronometrada & Usabilidad & Lighthouse; cronómetro con 5 usuarios \\
+ & Compatibilidad entre navegadores y anchos de pantalla & Portabilidad & LambdaTest; emulación móvil del navegador \\
+ & Entradas inválidas, disponibilidad y errores bajo carga & Fiabilidad & pytest; JMeter; ruta \codigo{/salud} \\
+ & Análisis estático y métricas de código & Mantenibilidad & SonarQube 26.11; \codigo{metricas.py}; ESLint \\
+Pruebas de aceptación & Caja negra con escenarios de negocio & Pruebas alfa con el usuario final sobre la aplicación desplegada & Guion y acta firmada; Selenium 4.53.0 \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
+
+\paragraph{Criterios de aprobación.} Unitarias e integración: pasan el 100\,\% de las pruebas y la cobertura del backend es de al menos 80\,\%. Sistema: cada RNF alcanza su valor objetivo (Tabla \ref{tab:rnf}) y ZAP no reporta alertas de riesgo alto. Aceptación: el usuario final acepta al menos el 90\,\% de los RF y no queda abierto ningún defecto de severidad crítica o alta. La ejecución se suspende si la API no está disponible y se reanuda al restablecerla.
 
 \subsection{Ambiente de pruebas}
 
+\paragraph{Configuración base de hardware.}
+
 \begin{table}[H]
-\caption{Ambiente de pruebas y versiones exactas}
-\label{tab:ambiente}
+\caption{Hardware del ambiente de pruebas}
+\label{tab:hardware}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{3.6cm} Y}
+\begin{tabularx}{\linewidth}{L{4.6cm} Y}
 \toprule
-Elemento & Especificación \\
+Equipo & Especificaciones técnicas \\
 \midrule
-Código bajo prueba & Repositorio \codigo{Amaya0910/ShiftCash}: commit \codigo{0efe28b} (primera ejecución) y rama \codigo{fix/defectos} (segunda ejecución). \\
-Ambiente desplegado & Frontend en Vercel (\url{https://shifts-chash-version-amaya.vercel.app/}); API en Render; PostgreSQL en Supabase. \\
-Ambiente local & Windows 11; API con Uvicorn 0.49 en \codigo{localhost:8000} y SQLite; frontend con Vite 8.0.9 en \codigo{127.0.0.1:5173}; Node.js 25.9.0. Datos ficticios: un usuario de prueba, 4 categorías, 6 transacciones de noviembre de 2026, 2 presupuestos y 2 metas. \\
-Unitarias e integración & Python 3.12.10, pytest 9.2.0, pytest-cov 7.1.0 (coverage 7.17.4), httpx 0.28.1; SQLite en memoria con claves foráneas activadas. \\
-Integración E2E & Cypress 13.17.0 (Electron 27.3.10, sin interfaz). \\
-Aceptación automatizada & Selenium 4.53.0 (Python) con Google Chrome 157.0.8103.80, ventana de 1366 × 900 px. \\
-Rendimiento & Apache JMeter 5.6.3 sobre Eclipse Temurin JDK 21.0.13. \\
-Seguridad y calidad & OWASP ZAP 2.16.1 (Docker); SonarQube Community 26.7 (primera ejecución). \\
-Portabilidad & LambdaTest Real Time: Chrome 154 en macOS y Firefox 155 en Windows 11. \\
+Portátil del equipo (ejecución local de todas las pruebas) & ASUS Vivobook 16 X1605ZA; procesador Intel Core i5-12500H (12 núcleos, 16 hilos); 16 GB de RAM; SSD NVMe Samsung de 1 TB; Windows 11 Home Single Language (compilación 26200) \\
+Servidor del frontend & Vercel, plan gratuito (red de distribución de contenido) \\
+Servidor de la API & Render, plan gratuito: 512 MB de RAM y 0,1 CPU; se suspende tras 15 minutos sin uso \\
+Servidor de la base de datos & Supabase, plan gratuito: PostgreSQL con 500 MB de almacenamiento \\
+Dispositivos de LambdaTest & Máquinas virtuales con macOS y Windows 11 (plan gratuito) \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\subsection{Recursos asignados}
+\paragraph{Software para el ambiente de pruebas.}
+
+\begin{table}[H]
+\caption{Software del ambiente de pruebas}
+\label{tab:ambiente}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{5.2cm} L{3cm} Y}
+\toprule
+Software & Versión & Uso \\
+\midrule
+Python & 3.12.10 & Backend y pruebas \\
+FastAPI y Uvicorn & 0.49 (Uvicorn) & API local en \codigo{localhost:8000} \\
+pytest, pytest-cov, coverage.py & 9.2.0; 7.1.0; 7.17.4 & Unitarias, integración y cobertura \\
+httpx & 0.28.1 & Cliente de \codigo{TestClient} \\
+SQLite & En memoria, claves foráneas activadas & Base de datos de las pruebas \\
+Node.js y Vite & 25.9.0; 8.0.9 & Frontend local en \codigo{127.0.0.1:5173} \\
+Cypress (Electron) & 13.17.0 (27.3.10) & Integración de punta a punta \\
+Selenium y Google Chrome & 4.53.0; 157 & Aceptación automatizada \\
+Apache JMeter y JDK & 5.6.3; Temurin 21.0.13 & Rendimiento \\
+OWASP ZAP (Docker) & 2.16.1 & Seguridad \\
+SonarQube Community (Docker) & 26.7 y 26.11 & Mantenibilidad \\
+Lighthouse & Integrado en Chrome & Usabilidad y desempeño \\
+LambdaTest Real Time & Chrome 154 (macOS); Firefox 155 (Windows 11) & Portabilidad \\
+\bottomrule
+\end{tabularx}
+\tablenote{Código bajo prueba: repositorio \codigo{Amaya0910/ShiftCash}, commit \codigo{0efe28b} en la primera ejecución y rama \codigo{fix/defectos} en las siguientes. Aplicación desplegada: \url{https://shifts-chash-version-amaya.vercel.app/}. Datos de prueba ficticios: un usuario, 4 categorías, 6 transacciones, 2 presupuestos y 2 metas. Fuente: elaboración propia.}
+\end{table}
+
+\paragraph{Recursos asignados.}
 
 \begin{table}[H]
 \caption{Recursos humanos, técnicos y de tiempo}
@@ -114,12 +147,3 @@ Horas dedicadas & Total del plan de pruebas & Estimadas: 15 h por semana por aut
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
-
-\subsection{Criterios de aprobación}
-
-\begin{itemize}
-  \item \textbf{Unitarias e integración:} el 100\,\% de las pruebas automatizadas pasan y la cobertura de líneas del backend es de al menos 80\,\%.
-  \item \textbf{Sistema:} cada RNF alcanza su valor objetivo (Tabla \ref{tab:rnf}); ninguna alerta de ZAP de riesgo alto.
-  \item \textbf{Aceptación:} al menos el 90\,\% de los RF aceptados por el usuario final y ningún defecto abierto de severidad crítica o alta.
-  \item \textbf{Suspensión:} se suspende la ejecución si la API no está disponible; se reanuda al restablecerla.
-\end{itemize}

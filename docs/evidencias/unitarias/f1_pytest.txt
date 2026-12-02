@@ -1,0 +1,30 @@
+============================= test session starts =============================
+collecting ... collected 75 items / 50 deselected / 25 selected
+
+tests/test_unitarias.py::test_toca_hoy[monthly-hoy0-True] PASSED
+tests/test_unitarias.py::test_toca_hoy[monthly-hoy1-False] PASSED
+tests/test_unitarias.py::test_toca_hoy[weekly-hoy2-True] PASSED
+tests/test_unitarias.py::test_toca_hoy[weekly-hoy3-False] PASSED
+tests/test_unitarias.py::test_toca_hoy[biweekly-hoy4-True] PASSED
+tests/test_unitarias.py::test_toca_hoy[biweekly-hoy5-False] PASSED
+tests/test_unitarias.py::test_toca_hoy[annual-hoy6-True] PASSED
+tests/test_unitarias.py::test_toca_hoy[annual-hoy7-False] PASSED
+tests/test_unitarias.py::test_toca_hoy[monthly-hoy8-False] PASSED
+tests/test_unitarias.py::test_toca_hoy[otra-hoy9-False] PASSED
+tests/test_unitarias.py::test_toca_hoy_sin_fecha PASSED
+tests/test_unitarias.py::test_transaccion_monto_invalido[0] PASSED
+tests/test_unitarias.py::test_transaccion_monto_invalido[-1] PASSED
+tests/test_unitarias.py::test_transaccion_monto_invalido[10000000000000] PASSED
+tests/test_unitarias.py::test_transaccion_monto_valido[0.01] PASSED
+tests/test_unitarias.py::test_transaccion_monto_valido[1] PASSED
+tests/test_unitarias.py::test_transaccion_monto_valido[9999999999999.99] PASSED
+tests/test_unitarias.py::test_transaccion_tipo_invalido PASSED
+tests/test_unitarias.py::test_d14_recurrente_exige_frecuencia_valida[None] PASSED
+tests/test_unitarias.py::test_d14_recurrente_exige_frecuencia_valida[daily] PASSED
+tests/test_unitarias.py::test_d14_recurrente_exige_frecuencia_valida[mensual] PASSED
+tests/test_unitarias.py::test_camino_basico_validar_monto[C1-None-True] PASSED
+tests/test_unitarias.py::test_camino_basico_validar_monto[C2-0-False] PASSED
+tests/test_unitarias.py::test_camino_basico_validar_monto[C3-10000000000000-False] PASSED
+tests/test_unitarias.py::test_camino_basico_validar_monto[C4-50000-True] PASSED
+
+====================== 25 passed, 50 deselected in 2.12s ======================

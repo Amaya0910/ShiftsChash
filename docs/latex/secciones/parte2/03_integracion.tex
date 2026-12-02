@@ -3,61 +3,230 @@
 % =====================================================================
 \section{Pruebas de integración}
 
-\subsection{Estrategia incremental ascendente}
+\subsection{Estrategia de pruebas incrementales}
 
-Integramos de abajo hacia arriba siguiendo las capas del backend (Figura \ref{fig:integracion}). Cada nivel se prueba con los inferiores ya verificados y con un \emph{driver} que reemplaza al nivel superior; no se necesitan \emph{stubs} porque se parte de la capa sin dependencias.
+\subsubsection{A. Análisis de las pruebas}
 
-\begin{figure}[H]
+\paragraph{Esquema de integración de los componentes.} La Figura \ref{fig:integracion} muestra los cinco módulos de ShiftCash con sus métodos, ordenados por capa. Cada columna es un módulo y cada fila es un nivel de integración.
+
+\paragraph{Integración incremental ascendente.} Usamos la estrategia ascendente porque la lógica con más riesgo (el gasto de un presupuesto y el plan de cuotas de una meta) está en las capas de abajo. Se integra de N1 a N6. Dentro de cada nivel el orden sigue las dependencias entre módulos: usuarios, categorías, transacciones, presupuestos y metas, porque una categoría pertenece a un usuario, una transacción necesita una categoría y un presupuesto suma las transacciones de su categoría. Cada nivel se prueba con un \emph{driver} que hace el papel del nivel de arriba; no hacen falta \emph{stubs}, porque se parte de la capa que no depende de ninguna otra.
+
+\paragraph{Integración incremental descendente.} No la usamos. Habría obligado a escribir \emph{stubs} de los servicios de presupuestos y metas para probar las rutas, y esos servicios contienen los cálculos que queríamos verificar primero.
+
+\begin{landscape}
+\begin{figure}[p]
 \centering
-\caption{Esquema de integración incremental ascendente de ShiftCash}
+\caption{Esquema de integración incremental ascendente: módulos y métodos de ShiftCash}
 \label{fig:integracion}
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
-  nivel/.style={caja, text width=4.6cm, minimum height=1.1cm},
-  drv/.style={caja, cajagris, text width=4.4cm, minimum height=1.1cm, font=\scriptsize},
+  m/.style={draw, rectangle, align=left, text width=4.2cm, minimum height=2.05cm, inner sep=3pt, font=\scriptsize\ttfamily},
+  ma/.style={m, draw=acento, very thick},
+  lv/.style={draw, fill=grisclaro, align=center, text width=2.3cm, minimum height=2.05cm, font=\scriptsize},
+  hd/.style={align=center, text width=4.1cm, font=\small\bfseries},
+  dr/.style={draw, dashed, align=left, text width=3.2cm, font=\scriptsize},
 ]
-\node[nivel] (l1) at (0,0) {\textbf{N1.} \codigo{models.py} + \codigo{database.py}\\(SQLite con FK activadas)};
-\node[nivel] (l2) at (0,1.8) {\textbf{N2.} + \codigo{schemas.py}\\(validación Pydantic)};
-\node[nivel, cajaacento] (l3) at (0,3.6) {\textbf{N3.} + \codigo{services/}\\(presupuestos, metas, categorías)};
-\node[nivel] (l4) at (0,5.4) {\textbf{N4.} + \codigo{auth.py} + \codigo{routes/}\\(API REST con JWT)};
-\node[nivel] (l5) at (0,7.2) {\textbf{N5.} + cliente \codigo{api/*.js}\\(Axios + JWT)};
-\node[nivel] (l6) at (0,9) {\textbf{N6.} + hooks, vistas y modales\\(SPA completa)};
-\foreach \a/\b in {l1/l2, l2/l3, l3/l4, l4/l5, l5/l6} \draw[flecha] (\a) -- (\b);
-\node[drv] (d1) at (6.6,1.8) {Driver: \codigo{test_unitarias.py} (esquemas y funciones puras)};
-\node[drv] (d2) at (6.6,4.5) {Driver: \codigo{TestClient} de FastAPI en \codigo{test_integracion.py} (40 pruebas)};
-\node[drv] (d3) at (6.6,7.2) {Driver: \codigo{cy.request} de Cypress contra la API en ejecución};
-\node[drv] (d4) at (6.6,9) {Driver: navegador de Cypress y Selenium};
-\draw[flechapunteada] (d1) -- (l2); \draw[flechapunteada] (d2) -- (l3.east); \draw[flechapunteada] (d2) -- (l4.east);
-\draw[flechapunteada] (d3) -- (l5); \draw[flechapunteada] (d4) -- (l6);
-\node[font=\scriptsize\itshape, rotate=90] at (-3.2,4.5) {orden de integración};
-\draw[-{Stealth[length=3mm]}, gris, very thick] (-2.8,0) -- (-2.8,9);
+\def\dx{4.6}\def\dy{2.55}
+\node[hd] at (1*\dx, 6*\dy-0.6) {Usuarios y perfil};
+\node[hd] at (2*\dx, 6*\dy-0.6) {Categorías};
+\node[hd] at (3*\dx, 6*\dy-0.6) {Transacciones};
+\node[hd] at (4*\dx, 6*\dy-0.6) {Presupuestos};
+\node[hd] at (5*\dx, 6*\dy-0.6) {Metas de ahorro};
+\node[lv] at (0, 0*\dy) {N1 Persistencia\\{\ttfamily models.py}\\{\ttfamily database.py}};
+\node[lv] at (0, 1*\dy) {N2 Validación\\{\ttfamily schemas.py}};
+\node[lv] at (0, 2*\dy) {N3 Servicios\\{\ttfamily services/}, {\ttfamily auth.py}, {\ttfamily scheduler.py}};
+\node[lv] at (0, 3*\dy) {N4 API REST\\{\ttfamily routes/}};
+\node[lv] at (0, 4*\dy) {N5 Cliente\\{\ttfamily src/api/}};
+\node[lv] at (0, 5*\dy) {N6 Interfaz\\vistas y modales};
+% N1
+\node[m] (a1) at (1*\dx,0) {User\\get\_db};
+\node[m] (b1) at (2*\dx,0) {Category};
+\node[m] (c1) at (3*\dx,0) {Transaction};
+\node[m] (d1) at (4*\dx,0) {Budget};
+\node[ma] (e1) at (5*\dx,0) {SavingGoal};
+% N2
+\node[m] (a2) at (1*\dx,1*\dy) {UserCreate, UserLogin\\UserUpdate, PasswordUpdate\\CurrencyUpdate};
+\node[m] (b2) at (2*\dx,1*\dy) {CategoryCreate\\CategoryUpdate};
+\node[m] (c2) at (3*\dx,1*\dy) {TransactionCreate\\\_validar\_monto};
+\node[m] (d2) at (4*\dx,1*\dy) {BudgetCreate, BudgetUpdate\\\_validar\_mes, \_validar\_anio};
+\node[ma] (e2) at (5*\dx,1*\dy) {SavingGoalCreate\\SavingGoalUpdate};
+% N3
+\node[m] (a3) at (1*\dx,2*\dy) {auth.hash\_password\\verify\_password\\create\_access\_token};
+\node[m] (b3) at (2*\dx,2*\dy) {category\_service.\\visible\_to\\get\_accessible\_category};
+\node[m] (c3) at (3*\dx,2*\dy) {scheduler.\_toca\_hoy\\registrar\_recurrentes};
+\node[m] (d3) at (4*\dx,2*\dy) {budget\_service.\\get\_date\_range, calculate\_spent\\percentage\_used, create\_budget\\update\_budget, to\_budget\_out};
+\node[ma] (e3) at (5*\dx,2*\dy) {saving\_service.\\generate\_daily\_amounts\\calculate\_progress, create\_goal\\update\_goal, toggle\_day};
+% N4
+\node[m] (a4) at (1*\dx,3*\dy) {get\_current\_user\\users: register, login,\\google\_auth; profile: get\_me,\\update\_me, update\_password,\\update\_currency, delete\_me};
+\node[m] (b4) at (2*\dx,3*\dy) {categories:\\get\_categories\\create\_category\\update\_category\\delete\_category};
+\node[m] (c4) at (3*\dx,3*\dy) {transactions:\\create\_transaction\\get\_transactions\\update\_transaction\\delete\_transaction};
+\node[m] (d4) at (4*\dx,3*\dy) {budgets:\\get\_budgets, create\_budget\\update\_budget\\delete\_budget};
+\node[ma] (e4) at (5*\dx,3*\dy) {savings:\\list\_saving\_goals\\create\_saving\_goal\\update\_saving\_goal\\delete\_saving\_goal, toggle\_day};
+% N5
+\node[m] (a5) at (1*\dx,4*\dy) {axios.js (token JWT)\\auth.js, profile.js};
+\node[m] (b5) at (2*\dx,4*\dy) {categories.js};
+\node[m] (c5) at (3*\dx,4*\dy) {transactions.js};
+\node[m] (d5) at (4*\dx,4*\dy) {budgets.js};
+\node[ma] (e5) at (5*\dx,4*\dy) {savings.js};
+% N6
+\node[m] (a6) at (1*\dx,5*\dy) {Login, Registro\\VistaConfiguracion};
+\node[m] (b6) at (2*\dx,5*\dy) {VistaCategorias};
+\node[m] (c6) at (3*\dx,5*\dy) {ModalTransaccion\\VistaHistorial\\VistaResumen};
+\node[m] (d6) at (4*\dx,5*\dy) {PresupuestoModal\\VistaPresupuestos};
+\node[ma] (e6) at (5*\dx,5*\dy) {MetaFormModal\\VistaMetas};
+\foreach \c in {a,b,c,d,e} {
+  \draw[flecha] (\c1) -- (\c2); \draw[flecha] (\c2) -- (\c3); \draw[flecha] (\c3) -- (\c4);
+  \draw[flecha] (\c4) -- (\c5); \draw[flecha] (\c5) -- (\c6);
+}
+\draw[flechapunteada] (b3) -- (c3);
+\draw[flechapunteada] (c3) -- (d3);
+\node[dr] at (6*\dx-0.3, 0.5*\dy) {Driver de N1 y N2: test\_unitarias.py y TestClient};
+\node[dr] at (6*\dx-0.3, 2.5*\dy) {Driver de N3 y N4: TestClient de FastAPI (test\_integracion.py, 40 pruebas)};
+\node[dr] at (6*\dx-0.3, 4*\dy) {Driver de N5: cy.request de Cypress};
+\node[dr] at (6*\dx-0.3, 5*\dy) {Driver de N6: navegador de Cypress y Selenium};
+\draw[-{Stealth[length=3mm]}, gris, very thick] (-1.7,-0.6) -- node[sloped, above, font=\scriptsize\itshape]{orden de integración} (-1.7,5*\dy+0.6);
 \end{tikzpicture}}
-\figurenote{Fuente: elaboración propia.}
+\figurenote{Las flechas continuas marcan el orden de integración dentro de cada módulo; las punteadas, la dependencia entre módulos (la transacción usa la categoría y el presupuesto suma las transacciones). En color, el módulo de metas, que es el que se presenta en la sustentación. Fuente: elaboración propia.}
 \end{figure}
-
-\subsection{Estrategia basada en hilos}
+\end{landscape}
 
 \begin{table}[H]
-\caption{Hilos de integración}
-\label{tab:hilos}
+\caption{Niveles de integración, componentes que se agregan y casos que los verifican}
+\label{tab:niveles-integracion}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{1cm} L{2.2cm} Y}
+\begin{tabularx}{\linewidth}{L{1cm} L{4.2cm} L{3.2cm} Y}
 \toprule
-Hilo & Caso de uso & Recorrido \\
+Nivel & Se agrega & Driver & Casos \\
 \midrule
-H1 & CU01, CU08 & ModalTransaccion → \codigo{useTransaccionForm} → \codigo{POST /transactions/} → \codigo{category_service} → BD → historial y resumen \\
-H2 & CU01 + CU02 & Gasto → \codigo{GET /budgets/} → \codigo{budget_service.calculate_spent} → tarjeta con porcentaje real \\
-H3 & CU03, CU13 & MetaFormModal → \codigo{POST /saving-goals/} → \codigo{generate_daily_amounts} → plantilla del reto → \codigo{toggle-day} → progreso \\
-H4 & CU14 & Transacción recurrente → \codigo{registrar_recurrentes} → instancia del día \\
-H5 & CU04–CU07, CU12 & Registro, inicio de sesión (con Google simulado), perfil, categorías y eliminación en cascada \\
+N1 & Entidades y base de datos (SQLite con claves foráneas) & \codigo{TestClient} & PI-05, PI-13 \\
+N2 & Validación de las entradas con Pydantic & \codigo{test_unitarias.py}, \codigo{TestClient} & PI-09, PI-11 \\
+N3 & Servicios de categorías, presupuestos, metas y recurrentes & \codigo{TestClient} & PI-04, PI-06, PI-07, PI-08, PI-10, PI-12 \\
+N4 & Rutas de la API y autenticación con JWT & \codigo{TestClient} & PI-01 a PI-03, PI-14 a PI-17 \\
+N5 & Cliente Axios del frontend & \codigo{cy.request} & PI-01 a PI-04, PI-06, PI-09 a PI-12 en Cypress \\
+N6 & Vistas y modales de React & Navegador de Cypress & E2E \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\subsubsection{Análisis del hilo H3: tabla de estados y tabla de valores}
+\subsection{Estrategia de pruebas basadas en hilos}
 
-El hilo H3 recorre CU03 y CU13 (crear una meta y marcar los días del reto); su diagrama de secuencia es la Figura \ref{fig:sec-cu03}. Una meta no tiene un campo de estado: su estado se deduce de los días marcados ($d$) frente a los días del plan ($N$).
+\subsubsection{A. Análisis de las pruebas}
+
+Un hilo es el recorrido completo de un caso de uso por todas las capas. Analizamos un hilo por cada módulo central: el caso de uso, su diagrama de secuencia (con las clases que participan), la tabla de estados y la tabla de valores.
+
+\begin{table}[H]
+\caption{Hilos de integración}
+\label{tab:hilos}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1cm} L{2.4cm} Y}
+\toprule
+Hilo & Caso de uso & Recorrido \\
+\midrule
+H1 & CU01 Registrar transacción & \codigo{ModalTransaccion} → \codigo{useTransaccionForm} → \codigo{POST /transactions/} → \codigo{TransactionCreate} → \codigo{category_service} → \codigo{Transaction} → historial y resumen \\
+H2 & CU02 Gestionar presupuesto & \codigo{PresupuestoModal} → \codigo{POST /budgets/} → \codigo{BudgetCreate} → \codigo{budget_service} (\codigo{get_date_range}, \codigo{calculate_spent}, \codigo{percentage_used}) → tarjeta con el porcentaje real \\
+H3 & CU03 y CU13 Gestionar meta y marcar días & \codigo{MetaFormModal} → \codigo{POST /saving-goals/} → \codigo{generate_daily_amounts} → reto → \codigo{toggle_day} → progreso \\
+H4 & CU14 Generar recurrentes & \codigo{registrar_recurrentes} → \codigo{_toca_hoy} → nueva \codigo{Transaction} del día \\
+H5 & CU04 a CU07, CU12 & Registro, inicio de sesión (con Google simulado), perfil, categorías y eliminación en cascada \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+\subsubsection{Hilo H1: Registrar transacción}
+
+\textbf{Caso de uso:} CU01 Registrar transacción. \textbf{Diagrama de secuencia:} Figura \ref{fig:sec-cu01}. \textbf{Análisis:} una transacción no tiene un campo de estado; su estado se deduce de si existe y de si es recurrente.
+
+\begin{table}[H]
+\caption{Tabla de estados de una transacción (hilo H1)}
+\label{tab:estados-h1}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.4cm} L{3.6cm} L{2.4cm} Y}
+\toprule
+Estado actual & Evento & Estado siguiente & Respuesta del sistema \\
+\midrule
+T0 No existe & Registrar con datos válidos & T1 Registrada & 200; aparece en el historial y cambia el total del mes \\
+T0 No existe & Registrar con monto, tipo o frecuencia inválidos & T0 & 422 con el motivo \\
+T0 No existe & Registrar con una categoría ajena o inexistente & T0 & 404 \\
+T0 No existe & Registrar sin token & T0 & 401 \\
+T0 No existe & Registrar como recurrente con frecuencia válida & T2 Recurrente & 200; el programador de tareas crea una copia el día que toca \\
+T1 o T2 & Editar con datos válidos & El mismo & 200; el historial y el resumen se actualizan \\
+T1 o T2 & Editar con una categoría ajena & El mismo & 404 (antes 200, D-12) \\
+T1 o T2 & Eliminar & T0 & 200; desaparece del historial \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia a partir de \codigo{routes/transactions.py}.}
+\end{table}
+
+\begin{table}[H]
+\caption{Tabla de valores del hilo H1}
+\label{tab:valores-h1}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.2cm} L{2.4cm} L{2.6cm} L{2.4cm} Y}
+\toprule
+Entrada & Valor & Resultado esperado & Obtenido & Prueba \\
+\midrule
+Monto & 0; $-5$; $10^{14}$ & 422 & 422 & \codigo{test_pi11_monto_invalido_422} \\
+Monto & 45\,000 & 200; aparece en el historial & 200; aparece & \codigo{test_pi02_*} \\
+Categoría & 9\,999 (no existe) & 404 & 404 & \codigo{test_pi03_*} \\
+Categoría al editar & De otro usuario & 404 & 404 (antes 200, D-12) & \codigo{test_pi14_*} \\
+Recurrente & Sin frecuencia & 422 & 422 (antes se guardaba, D-14) & \codigo{test_d14_*} \\
+Recurrente & Mensual; el programador corre dos veces & Una sola copia del día & Una copia & \codigo{test_pi08_*} \\
+Token & Ausente & 401 & 401 & \codigo{test_pi01_*} \\
+\bottomrule
+\end{tabularx}
+\tablenote{Ejecutadas el 1 de diciembre de 2026. Fuente: elaboración propia.}
+\end{table}
+
+\subsubsection{Hilo H2: Gestionar presupuesto}
+
+\textbf{Caso de uso:} CU02 Gestionar presupuesto. \textbf{Diagrama de secuencia:} Figura \ref{fig:sec-cu02}. \textbf{Análisis:} el estado de un presupuesto depende del porcentaje gastado ($p$) frente al umbral de alerta del usuario, que es 80\,\% por defecto.
+
+\begin{table}[H]
+\caption{Tabla de estados de un presupuesto (hilo H2)}
+\label{tab:estados-h2}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.6cm} L{3.4cm} L{2.4cm} Y}
+\toprule
+Estado actual & Evento & Estado siguiente & Respuesta del sistema \\
+\midrule
+P0 Sin presupuesto & Crear con datos válidos & P1 Dentro del límite & 201; tarjeta con gastado, asignado y $p$ \\
+P0 Sin presupuesto & Crear con mes 13 o fechas invertidas & P0 & 422 (antes 500 con el mes 13, D-03) \\
+P1 Dentro del límite & Registrar un gasto que deja $80 \leq p \leq 100$ & P2 En alerta & 200; el resumen muestra la alerta \\
+P1 o P2 & Registrar un gasto que deja $p > 100$ & P3 Superado & 200; porcentaje real en rojo (antes se cortaba en 100, D-04) \\
+P2 o P3 & Eliminar gastos o subir el límite & P1 o P2 & 200; el porcentaje baja \\
+Cualquiera & Registrar un gasto de otra categoría o fuera del período & El mismo & 200; el gasto no se suma \\
+Cualquiera & Eliminar el presupuesto & P0 & 200 \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia a partir de \codigo{services/budget_service.py} y \codigo{VistaPresupuestos.jsx}.}
+\end{table}
+
+\begin{table}[H]
+\caption{Tabla de valores del hilo H2 (presupuesto mensual de \$600\,000)}
+\label{tab:valores-h2}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.2cm} L{2.4cm} L{2.4cm} L{2.6cm} Y}
+\toprule
+Entrada & Valor & Resultado esperado & Obtenido & Prueba \\
+\midrule
+Gasto acumulado & 0 & $p = 0$ & 0 & \codigo{percentage_used} \\
+Gasto acumulado & 480\,000 & $p = 80$; alerta & 80 & \codigo{percentage_used} \\
+Gasto acumulado & 600\,000 & $p = 100$ & 100 & \codigo{percentage_used} \\
+Gasto acumulado & 700\,000 & $p > 100$; superado & 116,67 (antes 100, D-04) & \codigo{test_pi04_*} \\
+Mes & 13 & 422 & 422 (antes 500, D-03) & \codigo{test_pi09_*} \\
+Gastos fuera del rango & 999 del mes anterior y un ingreso de 555 & No se suman & Gastado = 100 & \codigo{test_presupuesto_solo_suma_gastos_del_rango} \\
+Presupuesto ajeno & Editarlo & 404 & 404 & \codigo{test_presupuesto_ajeno_404} \\
+\bottomrule
+\end{tabularx}
+\tablenote{Los tres primeros valores se verificaron llamando a \codigo{budget_service.percentage_used} el 1 de diciembre de 2026; los demás, con las pruebas indicadas. Fuente: elaboración propia.}
+\end{table}
+
+\subsubsection{Hilo H3: Gestionar meta y marcar días}
+
+\textbf{Caso de uso:} CU03 y CU13. \textbf{Diagrama de secuencia:} Figura \ref{fig:sec-cu03}.
+
+\textbf{Análisis:} el hilo recorre la creación de la meta y el marcado de los días del reto. Una meta no tiene un campo de estado: su estado se deduce de los días marcados ($d$) frente a los días del plan ($N$).
 
 \begin{table}[H]
 \caption{Tabla de estados de una meta de ahorro (hilo H3)}
@@ -103,50 +272,61 @@ Objetivo & 1\,500 & 422 (múltiplo de 1\,000) & 422 & 422 \\
 Fecha final & Vacía & Plan de 30 días (D-07) & 30 días & 30 días \\
 \bottomrule
 \end{tabularx}
-\tablenote{En negrita, los resultados que no coinciden con lo esperado: son el defecto D-15, corregido en \codigo{toggle_day} y \codigo{update_goal} con la prueba de regresión \codigo{test_d15_marcar_dia_fuera_del_plan_422}, que fallaba antes del cambio. Con ella la suite tiene 98 pruebas. Fuente: elaboración propia.}
+\tablenote{En negrita, los resultados que no coinciden con lo esperado: son el defecto D-15, corregido en \codigo{toggle_day} y \codigo{update_goal} con la prueba de regresión \codigo{test_d15_marcar_dia_fuera_del_plan_422}, que fallaba antes del cambio. Fuente: elaboración propia.}
 \end{table}
 
-\subsection{Casos de prueba y resultados}
+\subsection{Diseño de los casos de prueba de integración}
+
+Cada caso indica el nivel de la Figura \ref{fig:integracion} en el que se integra lo que verifica (N1 a N6) y el hilo al que pertenece (H1 a H5).
+
 
 {\footnotesize\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{L{1.1cm} L{0.8cm} L{4.4cm} L{3cm} L{3cm}}
+\begin{longtable}{L{1.1cm} L{1.2cm} L{4.2cm} L{2.8cm} L{2.8cm}}
 \caption{Casos de prueba de integración: primera y segunda ejecución}\label{tab:pi}\\
 \toprule
-ID & Hilo & Escenario y resultado esperado & 25/10/2026 & 21/11/2026 \\
+ID & Nivel y hilo & Escenario y resultado esperado & 25/10/2026 & 21/11/2026 \\
 \midrule
 \endfirsthead
 \toprule
-ID & Hilo & Escenario y resultado esperado & 25/10/2026 & 21/11/2026 \\
+ID & Nivel y hilo & Escenario y resultado esperado & 25/10/2026 & 21/11/2026 \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-PI-01 & H1 & \codigo{POST /transactions/} sin token: 401 & Aprobado & Aprobado (pytest, Cypress) \\
-PI-02 & H1 & Crear un gasto: 200 y aparece en el historial & Aprobado & Aprobado (pytest, Cypress) \\
-PI-03 & H1 & Categoría inexistente o ajena: 404 & Aprobado & Aprobado (pytest, Cypress) \\
-PI-04 & H2 & Gasto mayor que el límite (700\,000 de 600\,000): \codigo{percentage} > 100 & \textbf{Fallido} (100, D-04) & Aprobado (pytest, Cypress) \\
-PI-05 & H5 & Eliminar una categoría con transacciones: se conservan las transacciones & \textbf{Fallido parcial} (204 y referencia huérfana, D-05) & Aprobado en SQLite con FK: 409 y transacción intacta; PostgreSQL: \resPIcincoPostgres \\
-PI-06 & H3 & Meta de 30 días; marcar días 1 y 2: \codigo{days_completed} = 2 & Aprobado & Aprobado (pytest, Cypress) \\
-PI-07 & H3 & Editar la fecha final: el plan se regenera & Aprobado & Aprobado (pytest) \\
-PI-08 & H4 & Recurrente mensual; ejecutar \codigo{registrar_recurrentes} dos veces: una sola instancia & Pendiente (solo corre a las 00:05) & Aprobado: la prueba invoca la función directamente (pytest) \\
-PI-09 & H2 & \codigo{month = 13}: 422 & \textbf{Fallido} (500, D-03) & Aprobado (pytest, Cypress) \\
-PI-10 & H3 & Meta sin fecha final: 200 con 31 cuotas & \textbf{Fallido} (500, D-07) & Aprobado (pytest, Cypress) \\
-PI-11 & H1 & Montos 0, $-5$ y $10^{14}$: 422 & — & Aprobado (pytest, Cypress) \\
-PI-12 & H3 & Meta de 1\,000 en 15 días: ninguna cuota negativa & — & Aprobado (pytest, Cypress) \\
-PI-13 & H5 & Eliminar la cuenta o una categoría con datos asociados: 204 y borrado en cascada & — & Falló al crearla (500, D-11); aprobada tras la corrección \\
-PI-14 & H1 & Editar una transacción con categoría ajena: 404 & — & Falló al crearla (200, D-12); aprobada tras la corrección \\
-PI-15 & H1 & Otro usuario no ve ni modifica los datos: lista vacía y 404 & — & Aprobado (pytest) \\
-PI-16 & H5 & Perfil: datos, moneda, contraseña (exige la actual) y foto (tipo y tamaño) & — & Aprobado (pytest) \\
-PI-17 & H5 & Inicio con Google (respuesta de Google simulada): crea la cuenta, reutiliza la existente; token inválido 401, sin correo 400 & — & Aprobado (pytest) \\
-E2E & H1–H3 & La SPA inicia sesión contra la API y abre Presupuestos & Aprobado & Aprobado (Cypress) \\
+PI-01 & N4, H1 & \codigo{POST /transactions/} sin token: 401 & Aprobado & Aprobado (pytest, Cypress) \\
+PI-02 & N4, H1 & Crear un gasto: 200 y aparece en el historial & Aprobado & Aprobado (pytest, Cypress) \\
+PI-03 & N4, H1 & Categoría inexistente o ajena: 404 & Aprobado & Aprobado (pytest, Cypress) \\
+PI-04 & N3, H2 & Gasto mayor que el límite (700\,000 de 600\,000): \codigo{percentage} > 100 & \textbf{Fallido} (100, D-04) & Aprobado (pytest, Cypress) \\
+PI-05 & N1, H5 & Eliminar una categoría con transacciones: se conservan las transacciones & \textbf{Fallido parcial} (204 y referencia huérfana, D-05) & Aprobado en SQLite con FK: 409 y transacción intacta; PostgreSQL: \resPIcincoPostgres \\
+PI-06 & N3, H3 & Meta de 30 días; marcar días 1 y 2: \codigo{days_completed} = 2 & Aprobado & Aprobado (pytest, Cypress) \\
+PI-07 & N3, H3 & Editar la fecha final: el plan se regenera & Aprobado & Aprobado (pytest) \\
+PI-08 & N3, H4 & Recurrente mensual; ejecutar \codigo{registrar_recurrentes} dos veces: una sola instancia & Pendiente (solo corre a las 00:05) & Aprobado: la prueba invoca la función directamente (pytest) \\
+PI-09 & N2, H2 & \codigo{month = 13}: 422 & \textbf{Fallido} (500, D-03) & Aprobado (pytest, Cypress) \\
+PI-10 & N3, H3 & Meta sin fecha final: 200 con 31 cuotas & \textbf{Fallido} (500, D-07) & Aprobado (pytest, Cypress) \\
+PI-11 & N2, H1 & Montos 0, $-5$ y $10^{14}$: 422 & — & Aprobado (pytest, Cypress) \\
+PI-12 & N3, H3 & Meta de 1\,000 en 15 días: ninguna cuota negativa & — & Aprobado (pytest, Cypress) \\
+PI-13 & N1, H5 & Eliminar la cuenta o una categoría con datos asociados: 204 y borrado en cascada & — & Falló al crearla (500, D-11); aprobada tras la corrección \\
+PI-14 & N4, H1 & Editar una transacción con categoría ajena: 404 & — & Falló al crearla (200, D-12); aprobada tras la corrección \\
+PI-15 & N4, H1 & Otro usuario no ve ni modifica los datos: lista vacía y 404 & — & Aprobado (pytest) \\
+PI-16 & N4, H5 & Perfil: datos, moneda, contraseña (exige la actual) y foto (tipo y tamaño) & — & Aprobado (pytest) \\
+PI-17 & N4, H5 & Inicio con Google (respuesta de Google simulada): crea la cuenta, reutiliza la existente; token inválido 401, sin correo 400 & — & Aprobado (pytest) \\
+E2E & N6, H1–H3 & La SPA inicia sesión contra la API y abre Presupuestos & Aprobado & Aprobado (Cypress) \\
 \end{longtable}
 }
 \vspace{-1em}
 {\small\textit{Nota.} PI-11 a PI-17 se agregaron en la segunda ejecución. Fuente: elaboración propia.}
 
-\subsection{Ejecución y evaluación}
+\subsection{Ejecución y evaluación de las pruebas}
 
-La segunda ejecución se hizo el 21 de noviembre de 2026 en el ambiente local de la Tabla \ref{tab:ambiente}: las 39 pruebas de \codigo{test_integracion.py} (Apéndice \ref{ap:unitarias}) con pytest y el guion de Cypress (Apéndice \ref{ap:cypress}) con la API y la SPA en ejecución:
+Las 40 pruebas de \codigo{test_integracion.py} (Apéndice \ref{ap:unitarias}) se ejecutaron con pytest el 1 de diciembre de 2026 (Figura \ref{fig:pytest-integracion}). El guion de Cypress (Apéndice \ref{ap:cypress}) se ejecutó con la API y la SPA en marcha en el ambiente local de la Tabla \ref{tab:ambiente}.
+
+\begin{figure}[H]
+\centering
+\caption{Ejecución con pytest de las pruebas de integración}
+\label{fig:pytest-integracion}
+\includegraphics[width=0.72\linewidth]{../evidencias/integracion_pytest.png}
+\figurenote{Salida de \codigo{pytest -v} del 1 de diciembre de 2026: 40 aprobadas. Fuente: elaboración propia.}
+\end{figure}
 
 \begin{minted}[fontsize=\footnotesize, frame=single]{text}
 $ npx cypress run --spec cypress/e2e/integracion.cy.js \
@@ -184,7 +364,30 @@ Aprobados & 6 & 18 \\
 Fallidos & 3 (PI-04, PI-09, PI-10) y 1 parcial (PI-05) & 0 \\
 Pendientes & 1 (PI-08) & 0 (PI-05 en PostgreSQL queda pendiente) \\
 Cypress & 8 pruebas: 7 aprobadas, 1 fallida (PI-04) & 8 pruebas: 8 aprobadas \\
-Defectos & D-03, D-04, D-05, D-07 confirmados & D-11 y D-12 encontrados y corregidos \\
+Defectos & D-03, D-04, D-05, D-07 confirmados & D-11 y D-12 encontrados y corregidos; D-15 encontrado con la tabla de valores de H3 y corregido \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+\begin{table}[H]
+\caption{Evaluación de los casos de prueba de integración}
+\label{tab:eval-pi-plantilla}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.8cm} L{4.6cm} Y}
+\toprule
+Caso de prueba & Imagen de la prueba & Resultado \\
+\midrule
+PI-01 a PI-03, PI-11, PI-14, PI-15 (H1) & Figura \ref{fig:pytest-integracion} & Exitoso \\
+PI-04, PI-09 (H2) & Figura \ref{fig:pytest-integracion}; Cypress, Figura \ref{fig:cypress-e2e} & Exitoso. Antes fallaban (D-04 y D-03) \\
+PI-06, PI-07, PI-10, PI-12 y D-15 (H3) & Figura \ref{fig:pytest-integracion} & Exitoso. Antes fallaban PI-10 (D-07) y los días fuera del plan (D-15) \\
+PI-08 (H4) & Figura \ref{fig:pytest-integracion} & Exitoso \\
+PI-05, PI-13, PI-16, PI-17 (H5) & Figura \ref{fig:pytest-integracion} & Exitoso \\
+E2E (N6) & Figura \ref{fig:cypress-e2e} & Exitoso \\
+\midrule
+Observaciones técnicas & \multicolumn{2}{L{8.4cm}}{Integrar de abajo hacia arriba permitió ubicar cada defecto en su capa: D-05 y D-11 en la persistencia (N1), D-03 y D-07 en la validación (N2), D-04 y D-15 en los servicios (N3) y D-12 en las rutas (N4).} \\
+Observaciones funcionales & \multicolumn{2}{L{8.4cm}}{El usuario ya no ve errores del servidor al crear presupuestos o metas, y el porcentaje de un presupuesto superado muestra el valor real.} \\
+Concepto final & \multicolumn{2}{L{8.4cm}}{Aprobado.} \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}

@@ -1,9 +1,9 @@
 % =====================================================================
 % Primera parte – 3. Metodología y cronograma
 % =====================================================================
-\section{Metodología y cronograma}
+\subsection{Metodología de desarrollo y cronograma}
 
-\subsection{Metodología: Scrum}
+\subsubsection{Metodología: Scrum}
 
 Desarrollamos ShiftCash con Scrum \parencite{schwaber2020}: el producto se construyó en incrementos cortos, cada uno con funcionalidad utilizable, revisada y desplegada antes de pasar al siguiente. Elegimos Scrum porque los requisitos se fueron precisando a medida que usábamos la aplicación (por ejemplo, la parametrización de alertas y la nueva vista de metas surgieron en la revisión de incrementos anteriores) y porque el equipo era pequeño y podía coordinarse a diario.
 
@@ -24,7 +24,7 @@ Brayan Vásquez & Desarrollador & Pruebas y calidad: verificación de los increm
 
 \paragraph{Artefactos y eventos.} El \emph{product backlog} lo formaban los requisitos de la Tabla \ref{tab:rf}; cada incremento se integraba en la rama principal y se desplegaba en Vercel y Render. Los incrementos de la Figura \ref{fig:gantt} corresponden a sprints de una a dos semanas, reconstruidos a partir del historial de commits: cada uno empezaba con la selección de las historias del backlog con el Product Owner y terminaba con la integración y el despliegue de lo construido. Como el equipo era de estudiantes, la coordinación diaria se hacía por mensajería y no en reuniones presenciales.
 
-\subsection{Cronograma real}\label{sec:cronograma}
+\subsubsection{Cronograma real}\label{sec:cronograma}
 
 El cronograma de la Figura \ref{fig:gantt} se reconstruyó con las fechas reales de los commits de los dos repositorios del proyecto: el de desarrollo (\url{https://github.com/piri277/ShiftCash}, 67 commits entre el 21 de abril y el 10 de junio de 2026) y el de la entrega de Ingeniería de Software II (\url{https://github.com/Amaya0910/ShiftCash}, desde el 13 de agosto de 2026). Cada barra agrupa los commits de un incremento; las fechas exactas de los sprints quedan por confirmar con el equipo.
 
@@ -88,7 +88,7 @@ Fecha (2026) & Hito & Evidencia \\
 
 \paragraph{Esfuerzo real.} El desarrollo del producto duró 51 días calendario (21 de abril a 10 de junio de 2026), es decir, cerca de 1,7 meses, con tres personas. El equipo no registró horas; estimamos una dedicación de 15 horas por semana por persona, lo que da unas 327 horas (2,04 PM) en el desarrollo. El proyecto no tuvo gastos en dinero: se usaron equipos e internet propios y planes gratuitos. Estos valores se comparan con las estimaciones en la Cuarta parte.
 
-\subsection{Tablero Kanban}
+\subsubsection{Tablero Kanban}
 
 La Tabla \ref{tab:kanban} muestra el estado del backlog al 21 de noviembre de 2026, organizado como un tablero Kanban de tres columnas.
 
@@ -111,7 +111,7 @@ Corrección de D-01 a D-08 y D-10 \\
 Capa de servicios y complejidad ciclomática $\leq 10$ \\
 &
 &
-98 pruebas pytest, cobertura del 95\,\% \\
+115 pruebas pytest, cobertura del 96\,\% \\
 &
 &
 Guiones de Cypress, Selenium y JMeter en el repositorio \\

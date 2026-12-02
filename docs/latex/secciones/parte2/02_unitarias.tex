@@ -3,9 +3,9 @@
 % =====================================================================
 \section{Pruebas unitarias}
 
-\subsection{Análisis}
+Validamos por separado los tres módulos centrales: registrar transacción (F1), gestionar presupuesto (F2) y gestionar meta de ahorro (F3). Para cada módulo partimos de su interfaz de entrada, sacamos las clases de equivalencia y los valores límite de sus campos y aplicamos el camino básico al método del backend que valida o procesa ese formulario. Las pruebas están en \codigo{backend/tests/test_unitarias.py} (Apéndice \ref{ap:unitarias}) y se ejecutan con pytest; llaman directamente a las funciones del código, sin servidor ni base de datos.
 
-Las pruebas unitarias están en \codigo{backend/tests/test_unitarias.py} (Apéndice \ref{ap:unitarias}) y se ejecutan con pytest. Importan las funciones reales del código (\codigo{app.services}, \codigo{app.scheduler} y \codigo{app.schemas}) sin servidor ni base de datos. Para cada funcionalidad aplicamos caja negra (clases de equivalencia y valores límite) y caja blanca (camino básico). Como la refactorización de la Fase A cambió la estructura de \codigo{get_date_range} y \codigo{generate_daily_amounts}, recalculamos su grafo y su complejidad sobre el código actual.
+\paragraph{Condiciones iniciales comunes.} El usuario tiene la sesión iniciada; existen las categorías predeterminadas (por ejemplo, Alimentación, de gasto, con \codigo{category_id} = 1); la moneda del usuario es COP, cuya unidad mínima es \$100; la fecha del sistema es la del día de la ejecución. Los resultados «antes» son de la primera ejecución (25 de octubre de 2026) y los «después», de la ejecución del 1 de diciembre de 2026.
 
 \tikzset{
   ng/.style={circle, draw, minimum size=6.5mm, inner sep=0pt, font=\scriptsize},
@@ -14,292 +14,473 @@ Las pruebas unitarias están en \codigo{backend/tests/test_unitarias.py} (Apénd
   lg/.style={font=\tiny, inner sep=1pt},
 }
 
-\subsection{Funcionalidad F1: Registrar transacción}
+% ---------------------------------------------------------------------
+\subsection{Validación del módulo F1: Registrar transacción}
+% ---------------------------------------------------------------------
 
-\subsubsection{Clases de equivalencia}
+\textbf{Nombre del módulo:} Transacciones. \textbf{Caso de uso:} CU01 Registrar transacción (RF03, RF04). \textbf{Interfaz de entrada:} ventana «Nueva Transacción» (Figura \ref{fig:ui-f1}). \textbf{Condición inicial propia:} el usuario está en el resumen y pulsa «+ Transacción».
+
+\begin{figure}[H]
+\centering
+\caption{Interfaz de entrada del módulo F1: ventana «Nueva Transacción»}
+\label{fig:ui-f1}
+\includegraphics[width=0.55\linewidth]{producto/modal_transaccion.png}
+\figurenote{Fuente: elaboración propia.}
+\end{figure}
+
+\subsubsection{A. Análisis de las pruebas}
+
+\paragraph{a. Clases de equivalencia.} Cada campo de la ventana es una condición de entrada. Según el tipo de condición (rango, conjunto de valores, valor obligatorio o lógica) se define una o más clases válidas (V) y las inválidas (N) correspondientes.
 
 \begin{table}[H]
-\caption{Clases de equivalencia de F1 (\codigo{TransactionCreate})}
+\caption{Condiciones de entrada y clases de equivalencia del módulo F1}
 \label{tab:ce-f1}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{2cm} L{3.4cm} L{1cm} Y L{1.4cm}}
+\begin{tabularx}{\linewidth}{L{2cm} L{2.4cm} Y Y}
 \toprule
-Variable & Condición & Clase & Ejemplo & Tipo \\
+Campo & Tipo de condición & Clases válidas & Clases inválidas \\
 \midrule
-amount & $0 < x \leq 9\,999\,999\,999\,999{,}99$ & CE1 & 50\,000 & Válida \\
-amount & $x \leq 0$ & CE2 & 0; $-1$ & Inválida \\
-amount & $x >$ máximo & CE3 & $10^{13}$ & Inválida \\
-type & \{expense, income\} & CE4 & expense & Válida \\
-type & Otro valor & CE5 & otro & Inválida \\
-category\_id & Predeterminada o propia & CE6 & 1 & Válida \\
-category\_id & Ajena o inexistente & CE7 & 999\,999 & Inválida (404) \\
-frequency & Recurrente con frecuencia & CE8 & monthly & Válida \\
-frequency & Recurrente sin frecuencia válida & CE9 & — & Inválida (422, D-14) \\
+Tipo & Conjunto de valores & V1: Gasto (\codigo{expense}); V2: Ingreso (\codigo{income}) & N1: cualquier otro valor \\
+Monto & Rango & V3: $0 < x \leq 9\,999\,999\,999\,999{,}99$ & N2: $x \leq 0$; N3: $x > 9\,999\,999\,999\,999{,}99$ \\
+Categoría & Valor obligatorio & V4: categoría predeterminada o propia del usuario & N4: categoría inexistente o de otro usuario \\
+Descripción & Opcional & V5: vacía o con texto & (no tiene) \\
+Fecha & Opcional & V6: vacía (se usa la de hoy); V7: una fecha & (no tiene) \\
+Recurrente y frecuencia & Lógica & V8: no recurrente; V9: recurrente con frecuencia mensual, semanal, quincenal o anual & N5: recurrente sin frecuencia o con otra frecuencia \\
+\bottomrule
+\end{tabularx}
+\tablenote{El formulario no deja enviar el monto ni la categoría vacíos («El monto es obligatorio», «Debes seleccionar una categoría»); esas clases las controla el cliente y no llegan al backend. Fuente: elaboración propia.}
+\end{table}
+
+\begin{table}[H]
+\caption{Casos de prueba por clases de equivalencia del módulo F1}
+\label{tab:cpce-f1}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.2cm} L{1.4cm} L{2.4cm} L{1.6cm} L{2.4cm} Y}
+\toprule
+Caso & Tipo & Monto & Categoría & Recurrente & Clases cubiertas \\
+\midrule
+CE-01 & Gasto & 50\,000 & 1 & No & V1, V3, V4, V5, V6, V8 \\
+CE-02 & Ingreso & 10 & 1 & Sí, quincenal & V2, V3, V4, V9 \\
+CE-03 & otro & 10 & 1 & No & N1 \\
+CE-04 & Gasto & 0 y $-1$ & 1 & No & N2 \\
+CE-05 & Gasto & $10^{13}$ & 1 & No & N3 \\
+CE-06 & Gasto & 50\,000 & 999\,999 & No & N4 \\
+CE-07 & Ingreso & 10 & 1 & Sí, sin frecuencia, «daily» y «mensual» & N5 \\
+\bottomrule
+\end{tabularx}
+\tablenote{CE-06 necesita la base de datos para saber si la categoría existe; se ejecuta como prueba de integración (PI-03). Fuente: elaboración propia.}
+\end{table}
+
+\paragraph{b. Valores límite.} Aplica al monto, que es la única clase con rango. Se prueba el límite, el valor justo debajo y el valor justo encima.
+
+\begin{table}[H]
+\caption{Casos de prueba por valores límite del monto (módulo F1)}
+\label{tab:vl-f1}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.6cm} L{3.6cm} Y L{3.4cm}}
+\toprule
+Campo & Datos de entrada & Escenario & Antes → después \\
+\midrule
+Monto & $-1$ & Debajo del mínimo: se rechaza (422) & 422 → 422 \\
+Monto & 0 & Límite inferior excluido: se rechaza & 422 → 422 \\
+Monto & 0,01 & Mínimo permitido: se acepta & Aceptado → Aceptado \\
+Monto & 1 & Encima del mínimo: se acepta & Aceptado → Aceptado \\
+Monto & 9\,999\,999\,999\,999,99 & Máximo de \codigo{Numeric(15,2)}: se acepta & Aceptado → Aceptado \\
+Monto & 10\,000\,000\,000\,000 & Encima del máximo: se rechaza & \textbf{Aceptado (D-02)} → 422 \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\subsubsection{Valores límite}
-
-\begin{table}[H]
-\caption{Valores límite de \codigo{amount} en F1 (\codigo{Numeric(15,2)})}
-\label{tab:vl-f1}
-\footnotesize
-\begin{tabularx}{\linewidth}{L{3cm} L{3.4cm} L{2.2cm} Y}
-\toprule
-Límite & Valor & Esperado & Obtenido (antes → después) \\
-\midrule
-Inferior al mínimo & $-1$; 0 & 422 & 422 → 422 \\
-Mínimo & 0,01 & Aceptado & Aceptado → Aceptado \\
-Máximo & 9\,999\,999\,999\,999,99 & Aceptado & Aceptado → Aceptado \\
-Superior al máximo & 10\,000\,000\,000\,000 & 422 & \textbf{Aceptado (D-02)} → 422 \\
-\bottomrule
-\end{tabularx}
-\tablenote{Pruebas \codigo{test_transaccion_monto_invalido} y \codigo{test_transaccion_monto_valido}. Fuente: elaboración propia.}
-\end{table}
-
-\subsubsection{Camino básico: \texorpdfstring{\codigo{scheduler._toca_hoy}}{scheduler._toca_hoy}}
+\paragraph{c. Camino básico.} Caso de uso: CU01 Registrar transacción. El método que valida el campo «Monto» de la interfaz es \codigo{schemas._validar_monto}; lo usan \codigo{TransactionCreate}, \codigo{BudgetCreate} y \codigo{SavingGoalCreate}. Los números de la derecha son los nodos del grafo.
 
 \begin{minted}[fontsize=\footnotesize, linenos, frame=single]{python}
-def _toca_hoy(t, hoy: date) -> bool:
-    if not t.trans_date or hoy < t.trans_date:      # nodos 1 y 2
-        return False                                # nodo 14
-    if t.frequency == "monthly":                    # nodo 3
-        return hoy.day == t.trans_date.day          # nodo 4
-    if t.frequency == "weekly":                     # nodo 5
-        return hoy.weekday() == t.trans_date.weekday()   # nodo 6
-    if t.frequency == "biweekly":                   # nodo 7
-        return (hoy - t.trans_date).days % 14 == 0  # nodo 8
-    if t.frequency == "annual":                     # nodo 9
-        return hoy.day == t.trans_date.day and \
-               hoy.month == t.trans_date.month      # nodos 10, 11 y 12
-    return False                                    # nodo 13
+def _validar_monto(v, mensaje="El monto debe ser mayor a 0"):
+    if v is None:                                   # nodo 1
+        return v                                    # nodo 2
+    if v <= 0:                                      # nodo 3
+        raise ValueError(mensaje)                   # nodo 4
+    if v > MAX_AMOUNT:                              # nodo 5
+        raise ValueError("El monto supera el máximo permitido")  # nodo 6
+    return v                                        # nodo 7
+                                                    # nodo 8: fin
 \end{minted}
 
 \begin{figure}[H]
 \centering
-\caption{Grafo de flujo de \codigo{_toca_hoy}}
-\label{fig:grafo-toca}
-\begin{tikzpicture}[node distance=7mm and 10mm]
-\node[ngp] (n1) {1};
-\node[ngp, below=of n1] (n2) {2};
-\node[ngp, below=of n2] (n3) {3};
-\node[ngp, below=of n3] (n5) {5};
-\node[ngp, below=of n5] (n7) {7};
-\node[ngp, below=of n7] (n9) {9};
-\node[ngp, below=of n9] (n10) {10};
-\node[ng, right=of n3] (n4) {4};
-\node[ng, right=of n5] (n6) {6};
-\node[ng, right=of n7] (n8) {8};
-\node[ng, right=of n10] (n11) {11};
-\node[ng, below=of n10] (n12) {12};
-\node[ng, left=14mm of n9] (n13) {13};
-\node[ng, left=14mm of n2] (n14) {14};
-\node[ng, right=22mm of n7] (n15) {15};
-\draw[eg] (n1) -- node[lg, right]{fecha} (n2);
-\draw[eg] (n1) -| node[lg, above, pos=0.3]{sin fecha} (n14);
-\draw[eg] (n2) -- node[lg, above]{hoy<fecha} (n14);
-\draw[eg] (n2) -- (n3);
-\draw[eg] (n3) -- node[lg, above]{monthly} (n4);
-\draw[eg] (n3) -- (n5);
-\draw[eg] (n5) -- node[lg, above]{weekly} (n6);
-\draw[eg] (n5) -- (n7);
-\draw[eg] (n7) -- node[lg, above]{biweekly} (n8);
-\draw[eg] (n7) -- (n9);
-\draw[eg] (n9) -- node[lg, right]{annual} (n10);
-\draw[eg] (n9) -- node[lg, above]{otra} (n13);
-\draw[eg] (n10) -- node[lg, above]{día =} (n11);
-\draw[eg] (n10) -- node[lg, right]{día $\neq$} (n12);
-\draw[eg] (n4) -- (n15); \draw[eg] (n6) -- (n15); \draw[eg] (n8) -- (n15); \draw[eg] (n11) -- (n15);
-\draw[eg] (n12) -| (n15);
-\draw[eg] (n13) |- ([yshift=-14mm]n12.south) -| (n15);
-\draw[eg] (n14) |- ([yshift=8mm]n1.north) -| (n15);
+\caption{Grafo de flujo de \codigo{_validar_monto}}
+\label{fig:grafo-monto}
+\begin{tikzpicture}[node distance=8mm and 16mm]
+\node[ngp] (a1) {1};
+\node[ng, right=of a1] (a2) {2};
+\node[ngp, below=of a1] (a3) {3};
+\node[ng, right=of a3] (a4) {4};
+\node[ngp, below=of a3] (a5) {5};
+\node[ng, right=of a5] (a6) {6};
+\node[ng, below=of a5] (a7) {7};
+\node[ng, right=34mm of a7] (a8) {8};
+\draw[eg] (a1) -- node[lg, above]{None} (a2);
+\draw[eg] (a1) -- (a3);
+\draw[eg] (a3) -- node[lg, above]{$\leq 0$} (a4);
+\draw[eg] (a3) -- (a5);
+\draw[eg] (a5) -- node[lg, above]{$>$ máx.} (a6);
+\draw[eg] (a5) -- (a7);
+\draw[eg] (a7) -- (a8);
+\draw[eg] (a2) -| (a8); \draw[eg] (a4) -| (a8); \draw[eg] (a6) -| (a8);
+\end{tikzpicture}
+\figurenote{Los nodos grises son predicados (decisiones). Fuente: elaboración propia.}
+\end{figure}
+
+\paragraph{Complejidad ciclomática.} El grafo tiene $A = 10$ aristas y $N = 8$ nodos: $V(G) = A - N + 2 = 10 - 8 + 2 = 4$. Con los nodos predicado 1, 3 y 5: $V(G) = P + 1 = 3 + 1 = 4$. El grafo tiene 4 regiones. Hay que probar 4 caminos independientes.
+
+\begin{table}[H]
+\caption{Caminos independientes de \codigo{_validar_monto}}
+\label{tab:caminos-monto}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.2cm} L{2.2cm} L{2.6cm} Y}
+\toprule
+Camino & Secuencia & Datos de entrada (v) & Escenario \\
+\midrule
+C1 & 1-2-8 & None & El campo no se envía (edición parcial): se devuelve sin cambios \\
+C2 & 1-3-4-8 & 0 & Monto no positivo: \codigo{ValueError} con el mensaje del formulario \\
+C3 & 1-3-5-6-8 & $10^{13}$ & Monto mayor que el máximo: \codigo{ValueError} (D-02) \\
+C4 & 1-3-5-7-8 & 50\,000 & Monto válido: se devuelve 50\,000 \\
+\bottomrule
+\end{tabularx}
+\tablenote{Prueba \codigo{test_camino_basico_validar_monto}. Fuente: elaboración propia.}
+\end{table}
+
+\subsubsection{B. Diseño de casos de prueba}
+
+\begin{table}[H]
+\caption{Casos de prueba unitarios del módulo F1}
+\label{tab:cpu-f1}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.3cm} L{2.4cm} L{2.6cm} L{1.4cm} Y}
+\toprule
+ID & Técnica & Datos & Tipo & Resultado esperado y prueba pytest \\
+\midrule
+CPU-01 & CE-01, VL & Gasto de 0,01; 1; máximo & Válido & Se acepta (\codigo{test_transaccion_monto_valido}) \\
+CPU-02 & CE-04, CE-05, VL & Monto 0; $-1$; $10^{13}$ & No válido & Error de validación (\codigo{test_transaccion_monto_invalido}) \\
+CPU-03 & CE-03 & Tipo «otro» & No válido & Error de validación (\codigo{test_transaccion_tipo_invalido}) \\
+CPU-04 & CE-02, CE-07 & Recurrente sin frecuencia, «daily», «mensual»; luego quincenal & No válido y válido & Error en los tres primeros y se acepta quincenal (\codigo{test_d14_recurrente_exige_frecuencia_valida}) \\
+CPU-05 & Camino básico C1–C4 & Tabla \ref{tab:caminos-monto} & Ambos & El indicado en cada camino (\codigo{test_camino_basico_validar_monto}) \\
+CPU-06 & Prueba del generador de recurrentes (CU14) & 8 frecuencias y fechas; sin fecha & Ambos & Decide bien si la transacción toca hoy (\codigo{test_toca_hoy}, \codigo{test_toca_hoy_sin_fecha}) \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+\subsubsection{C. Ejecución y evaluación de las pruebas}
+
+\begin{figure}[H]
+\centering
+\caption{Ejecución con pytest de las pruebas unitarias del módulo F1}
+\label{fig:pytest-f1}
+\includegraphics[width=0.85\linewidth]{../evidencias/unitarias/f1_pytest.png}
+\figurenote{Salida de \codigo{pytest -v} del 1 de diciembre de 2026. Fuente: elaboración propia.}
+\end{figure}
+
+\begin{table}[H]
+\caption{Evaluación de las pruebas del módulo F1}
+\label{tab:eval-f1}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.6cm} L{4.8cm} Y}
+\toprule
+Caso de prueba & Imagen de la prueba & Resultado \\
+\midrule
+CPU-01 & Figura \ref{fig:pytest-f1}, \codigo{test_transaccion_monto_valido} (3 casos) & Exitoso \\
+CPU-02 & Figura \ref{fig:pytest-f1}, \codigo{test_transaccion_monto_invalido} (3 casos) & Exitoso. Antes fallaba con $10^{13}$ (D-02) \\
+CPU-03 & Figura \ref{fig:pytest-f1}, \codigo{test_transaccion_tipo_invalido} & Exitoso \\
+CPU-04 & Figura \ref{fig:pytest-f1}, \codigo{test_d14_*} (3 casos) & Exitoso. Antes se guardaba una recurrente que nunca se repetía (D-14) \\
+CPU-05 & Figura \ref{fig:pytest-f1}, \codigo{test_camino_basico_validar_monto} (4 caminos) & Exitoso \\
+CPU-06 & Figura \ref{fig:pytest-f1}, \codigo{test_toca_hoy} (9 casos) & Exitoso \\
+\midrule
+Observaciones técnicas & \multicolumn{2}{L{8.6cm}}{25 casos ejecutados, 25 aprobados. Las clases N2 y N3 se validan en el backend aunque el formulario también las revise, porque la API se puede llamar sin la interfaz.} \\
+Observaciones funcionales & \multicolumn{2}{L{8.6cm}}{El usuario ve el motivo del rechazo en español debajo del formulario.} \\
+Concepto final & \multicolumn{2}{L{8.6cm}}{Aprobado. El módulo acepta todas las clases válidas y rechaza todas las inválidas.} \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Validación del módulo F2: Gestionar presupuesto}
+% ---------------------------------------------------------------------
+
+\textbf{Nombre del módulo:} Presupuestos. \textbf{Caso de uso:} CU02 Gestionar presupuesto (RF11 a RF13). \textbf{Interfaz de entrada:} ventana «Nuevo Presupuesto» (Figura \ref{fig:ui-f2}). \textbf{Condición inicial propia:} el usuario está en la vista Presupuestos y pulsa «Nuevo Presupuesto».
+
+\begin{figure}[H]
+\centering
+\caption{Interfaz de entrada del módulo F2: ventana «Nuevo Presupuesto»}
+\label{fig:ui-f2}
+\includegraphics[width=0.55\linewidth]{producto/modal_presupuesto.png}
+\figurenote{Fuente: elaboración propia.}
+\end{figure}
+
+\subsubsection{A. Análisis de las pruebas}
+
+\paragraph{a. Clases de equivalencia.} Los campos de la ventana son siete. El mes y el año solo se piden cuando el período es mensual, y las fechas, cuando es único.
+
+\begin{table}[H]
+\caption{Condiciones de entrada y clases de equivalencia del módulo F2}
+\label{tab:ce-f2}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2cm} L{2.4cm} Y Y}
+\toprule
+Campo & Tipo de condición & Clases válidas & Clases inválidas \\
+\midrule
+Categoría & Valor obligatorio & V1: categoría de gasto propia o predeterminada & N1: categoría inexistente o de otro usuario \\
+Monto & Rango & V2: $0 < x \leq 9\,999\,999\,999\,999{,}99$ & N2: $x \leq 0$ \\
+Período & Conjunto de valores & V3: diario, semanal, mensual o único & N3: cualquier otro valor \\
+Mes & Rango & V4: $1 \leq m \leq 12$ & N4: $m < 1$; N5: $m > 12$ \\
+Año & Rango & V5: $2000 \leq a \leq 2100$ & N6: $a < 2000$; N7: $a > 2100$ \\
+Fechas (período único) & Lógica & V6: inicio y fin presentes, inicio $\leq$ fin & N8: falta una fecha; N9: inicio $>$ fin \\
+Permanente & Lógica & V7: sí (usa el período actual); V8: no & (no tiene) \\
+\bottomrule
+\end{tabularx}
+\tablenote{El nombre vacío y un mes ya pasado los rechaza el formulario antes de enviar. Fuente: elaboración propia.}
+\end{table}
+
+\begin{table}[H]
+\caption{Casos de prueba por clases de equivalencia del módulo F2}
+\label{tab:cpce-f2}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.1cm} L{1.4cm} L{1.4cm} L{1.2cm} L{1.2cm} L{2.6cm} Y}
+\toprule
+Caso & Monto & Período & Mes & Año & Fechas & Clases cubiertas \\
+\midrule
+CE-08 & 600\,000 & mensual & 12 & 2026 & — & V1, V2, V3, V4, V5, V8 \\
+CE-09 & 600\,000 & único & 12 & 2026 & 01/12 a 31/12/2026 & V3, V6 \\
+CE-10 & 600\,000 & anual & 12 & 2026 & — & N3 \\
+CE-11 & 10 & mensual & 0; 13 & 2026 & — & N4, N5 \\
+CE-12 & 600\,000 & mensual & 12 & 1999; 2101 & — & N6, N7 \\
+CE-13 & 600\,000 & único & 12 & 2026 & sin inicio; sin fin & N8 \\
+CE-14 & 600\,000 & único & 12 & 2026 & 31/12 a 01/12/2026 & N9 \\
+\bottomrule
+\end{tabularx}
+\tablenote{N1 se prueba en integración (\codigo{test_presupuesto_ajeno_404}) y N2 con el mismo validador de F1. Fuente: elaboración propia.}
+\end{table}
+
+\paragraph{b. Valores límite.} Se aplican al mes, al año, al último día de cada mes y al orden de las fechas del período único.
+
+\begin{table}[H]
+\caption{Casos de prueba por valores límite del módulo F2}
+\label{tab:vl-f2}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.4cm} L{3.2cm} Y L{3.2cm}}
+\toprule
+Campo & Datos de entrada & Escenario & Antes → después \\
+\midrule
+Mes & 0 & Debajo del mínimo: se rechaza & \textbf{Aceptado} → 422 \\
+Mes & 1 & Mínimo: se acepta & Aceptado → Aceptado \\
+Mes & 12 & Máximo: se acepta & Aceptado → Aceptado \\
+Mes & 13 & Encima del máximo: se rechaza & \textbf{500 (D-03)} → 422 \\
+Año & 1999 / 2000 & Debajo del mínimo se rechaza; el mínimo se acepta & No medido → 422 / Aceptado \\
+Año & 2100 / 2101 & El máximo se acepta; encima se rechaza & No medido → Aceptado / 422 \\
+Mes y año & febrero de 2028 y de 2026 & Último día del mes: 29 (bisiesto) y 28 & Igual → Igual \\
+Fechas & inicio 31/12, fin 01/12 & Inicio un día después del fin: se rechaza & 422 → 422 \\
+\bottomrule
+\end{tabularx}
+\tablenote{«No medido»: ese valor no se probó en la primera ejecución. Fuente: elaboración propia.}
+\end{table}
+
+\paragraph{c. Camino básico.} Caso de uso: CU02 Gestionar presupuesto. Cuando el usuario elige el período «Único», la ventana pide las fechas de inicio y fin. El método del backend que valida esa parte del formulario es \codigo{BudgetCreate.unique_requires_dates}.
+
+\begin{minted}[fontsize=\footnotesize, linenos, frame=single]{python}
+@model_validator(mode="after")
+def unique_requires_dates(self):
+    if self.period_type == "unique":                      # nodo 1
+        if not self.start_date or not self.end_date:      # nodos 2 y 3
+            raise ValueError("El período único requiere fecha de inicio y fecha final")  # nodo 4
+        if self.start_date > self.end_date:               # nodo 5
+            raise ValueError("La fecha de inicio no puede ser posterior a la fecha final")  # nodo 6
+    return self                                           # nodo 7
+                                                          # nodo 8: fin
+\end{minted}
+
+La condición de la línea 4 tiene dos partes unidas por \codigo{or}; cada una es un nodo predicado (2: falta la fecha de inicio; 3: falta la fecha de fin).
+
+\begin{figure}[H]
+\centering
+\caption{Grafo de flujo de \codigo{unique_requires_dates}}
+\label{fig:grafo-unico}
+\begin{tikzpicture}[node distance=8mm and 16mm]
+\node[ngp] (b1) {1};
+\node[ngp, below=of b1] (b2) {2};
+\node[ngp, below=of b2] (b3) {3};
+\node[ng, right=of b3] (b4) {4};
+\node[ngp, below=of b3] (b5) {5};
+\node[ng, right=of b5] (b6) {6};
+\node[ng, below=of b5] (b7) {7};
+\node[ng, right=34mm of b7] (b8) {8};
+\draw[eg] (b1) -- node[lg, right]{único} (b2);
+\draw[eg] (b1.west) -- ++(-0.9,0) node[lg, above, pos=0.5]{otro} |- (b7.west);
+\draw[eg] (b2) -- node[lg, above right]{sin inicio} (b4);
+\draw[eg] (b2) -- (b3);
+\draw[eg] (b3) -- node[lg, above]{sin fin} (b4);
+\draw[eg] (b3) -- (b5);
+\draw[eg] (b5) -- node[lg, above]{inicio $>$ fin} (b6);
+\draw[eg] (b5) -- (b7);
+\draw[eg] (b7) -- (b8);
+\draw[eg] (b4) -| (b8); \draw[eg] (b6) -| (b8);
 \end{tikzpicture}
 \figurenote{Los nodos grises son predicados. Fuente: elaboración propia.}
 \end{figure}
 
-\paragraph{Complejidad ciclomática.} El grafo tiene $A = 21$ aristas y $N = 15$ nodos: $V(G) = A - N + 2 = 21 - 15 + 2 = 8$. Con los siete nodos predicado (1, 2, 3, 5, 7, 9 y 10), $V(G) = P + 1 = 8$. La herramienta de métricas (Tercera parte) mide también 8. Se necesitan 8 caminos independientes.
+\paragraph{Complejidad ciclomática.} $A = 11$ y $N = 8$: $V(G) = 11 - 8 + 2 = 5$. Con los predicados 1, 2, 3 y 5: $V(G) = 4 + 1 = 5$. El grafo tiene 5 regiones. Hay que probar 5 caminos.
 
 \begin{table}[H]
-\caption{Caminos independientes de \codigo{_toca_hoy} (fecha de origen: 31/01/2026)}
-\label{tab:caminos-toca}
+\caption{Caminos independientes de \codigo{unique_requires_dates}}
+\label{tab:caminos-unico}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{0.8cm} L{3.3cm} L{3.4cm} L{1.4cm} Y}
+\begin{tabularx}{\linewidth}{L{1.2cm} L{2.2cm} L{1.4cm} L{1.8cm} L{1.8cm} Y}
 \toprule
-Camino & Secuencia & Datos (frecuencia, hoy) & Esperado & Obtenido \\
+Camino & Secuencia & Período & Inicio & Fin & Escenario \\
 \midrule
-C1 & 1-14-15 & sin fecha de origen & False & False \\
-C2 & 1-2-14-15 & monthly, 01/01/2026 & False & False \\
-C3 & 1-2-3-4-15 & monthly, 31/03/2026 & True & True \\
-C4 & 1-2-3-5-6-15 & weekly, 07/02/2026 & True & True \\
-C5 & 1-2-3-5-7-8-15 & biweekly, 14/02/2026 & True & True \\
-C6 & 1-2-3-5-7-9-10-11-15 & annual, 31/01/2027 & True & True \\
-C7 & 1-2-3-5-7-9-10-12-15 & annual, 28/02/2027 & False & False \\
-C8 & 1-2-3-5-7-9-13-15 & otra, 31/03/2026 & False & False \\
+C1 & 1-7-8 & mensual & — & — & No pide fechas: se acepta \\
+C2 & 1-2-4-8 & único & — & 31/12/2026 & Falta el inicio: se rechaza \\
+C3 & 1-2-3-4-8 & único & 01/12/2026 & — & Falta el fin: se rechaza \\
+C4 & 1-2-3-5-6-8 & único & 31/12/2026 & 01/12/2026 & Fechas invertidas: se rechaza \\
+C5 & 1-2-3-5-7-8 & único & 01/12/2026 & 31/12/2026 & Fechas ordenadas: se acepta \\
 \bottomrule
 \end{tabularx}
-\tablenote{Pruebas \codigo{test_toca_hoy} (parametrizada) y \codigo{test_toca_hoy_sin_fecha}. Fuente: elaboración propia.}
+\tablenote{Prueba \codigo{test_camino_basico_presupuesto_unico}. Fuente: elaboración propia.}
 \end{table}
 
-\subsection{Funcionalidad F2: Gestionar presupuesto}
-
-\subsubsection{Clases de equivalencia}
+\subsubsection{B. Diseño de casos de prueba}
 
 \begin{table}[H]
-\caption{Clases de equivalencia de F2 (\codigo{BudgetCreate})}
-\label{tab:ce-f2}
+\caption{Casos de prueba unitarios del módulo F2}
+\label{tab:cpu-f2}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{2.2cm} L{3.6cm} L{1cm} Y L{1.4cm}}
+\begin{tabularx}{\linewidth}{L{1.3cm} L{2.4cm} L{2.6cm} L{1.4cm} Y}
 \toprule
-Variable & Condición & Clase & Ejemplo & Tipo \\
+ID & Técnica & Datos & Tipo & Resultado esperado y prueba pytest \\
 \midrule
-amount & $0 < x \leq$ máximo & CE1 & 600\,000 & Válida \\
-amount & $x \leq 0$ & CE2 & 0 & Inválida \\
-period\_type & \{daily, weekly, monthly, unique\} & CE3 & monthly & Válida \\
-period\_type & Otro & CE4 & yearly & Inválida \\
-month & $1 \leq m \leq 12$ & CE5 & 11 & Válida \\
-month & $m < 1$ o $m > 12$ & CE6 & 13 & Inválida \\
-year & $2000 \leq a \leq 2100$ & CE7 & 2026 & Válida \\
-year & Fuera del rango & CE8 & 1999 & Inválida \\
-Período único & inicio $\leq$ fin & CE9 & 01/11 a 30/11 & Válida \\
-Período único & inicio $>$ fin o sin fechas & CE10 & 01/02 a 01/01 & Inválida \\
+CPU-07 & CE-11, VL & Mes 0, 13 y $-1$ & No válido & Error de validación (\codigo{test_presupuesto_mes_invalido}) \\
+CPU-08 & CE-08, VL & Mes 1 y 12 & Válido & Se acepta (\codigo{test_presupuesto_mes_limite_valido}) \\
+CPU-09 & CE-10, CE-12, VL & Período anual; año 1999, 2000, 2100 y 2101 & Ambos & Rechaza anual, 1999 y 2101; acepta 2000 y 2100 (\codigo{test_presupuesto_periodo_y_anio}) \\
+CPU-10 & CE-13, CE-14 & Único sin fechas y con fechas invertidas & No válido & Error de validación (\codigo{test_presupuesto_unico_exige_fechas_ordenadas}) \\
+CPU-11 & Camino básico C1–C5 & Tabla \ref{tab:caminos-unico} & Ambos & El indicado en cada camino (\codigo{test_camino_basico_presupuesto_unico}) \\
+CPU-12 & VL del período & Febrero bisiesto, meses de 30 y 31 días, semana y período único & Válido & Rango correcto del período (\codigo{test_rango_*}, \codigo{test_camino_basico_rango_mensual}) \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\subsubsection{Valores límite}
-
-\begin{table}[H]
-\caption{Valores límite de F2}
-\label{tab:vl-f2}
-\footnotesize
-\begin{tabularx}{\linewidth}{L{2.6cm} L{3.6cm} L{2.6cm} Y}
-\toprule
-Límite & Valor & Esperado & Obtenido (antes → después) \\
-\midrule
-Mes inferior & month = 0 & 422 & \textbf{Aceptado} → 422 \\
-Mes mínimo y máximo & month = 1; 12 & Aceptado & Aceptado → Aceptado \\
-Mes superior & month = 13 & 422 & \textbf{500 (D-03)} → 422 \\
-Febrero bisiesto & 2/2028 & 01/02 a 29/02 & Igual → Igual \\
-Porcentaje & gasto 120, límite 100 & 120\,\% & \textbf{100\,\% (D-04)} → 120\,\% \\
-\bottomrule
-\end{tabularx}
-\tablenote{Pruebas \codigo{test_presupuesto_mes_invalido}, \codigo{test_presupuesto_mes_limite_valido}, \codigo{test_rango_mensual_valores_limite} y \codigo{test_pi04_d04_porcentaje_supera_100}. Fuente: elaboración propia.}
-\end{table}
-
-\subsubsection{Camino básico: cálculo del período mensual}
-
-Tras la refactorización, \codigo{get_date_range} solo elige la función del período en un diccionario ($V(G) = 3$); la lógica con decisiones quedó en \codigo{_monthly_range}, que analizamos:
-
-\begin{minted}[fontsize=\footnotesize, linenos, frame=single]{python}
-def _monthly_range(budget, today: date) -> tuple:
-    use_today = budget.is_permanent
-    month = today.month if use_today or not budget.month else budget.month   # nodos 1-4
-    year = today.year if use_today or not budget.year else budget.year       # nodos 5-8
-    return date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])  # nodo 9
-\end{minted}
+\subsubsection{C. Ejecución y evaluación de las pruebas}
 
 \begin{figure}[H]
 \centering
-\caption{Grafo de flujo de \codigo{_monthly_range}}
-\label{fig:grafo-mensual}
-\begin{tikzpicture}[node distance=7mm and 12mm]
-\node[ngp] (m1) {1};
-\node[ngp, below right=of m1] (m2) {2};
-\node[ng, below left=of m2] (m3) {3};
-\node[ng, below right=of m2] (m4) {4};
-\node[ngp, below=16mm of m2] (m5) {5};
-\node[ngp, below right=of m5] (m6) {6};
-\node[ng, below left=of m6] (m7) {7};
-\node[ng, below right=of m6] (m8) {8};
-\node[ng, below=16mm of m6] (m9) {9};
-\draw[eg] (m1) -- node[lg, left]{permanente} (m3);
-\draw[eg] (m1) -- node[lg, above right]{no} (m2);
-\draw[eg] (m2) -- node[lg, above left]{sin mes} (m3);
-\draw[eg] (m2) -- node[lg, above right]{con mes} (m4);
-\draw[eg] (m3) -- (m5); \draw[eg] (m4) -- (m5);
-\draw[eg] (m5) -- node[lg, left]{permanente} (m7);
-\draw[eg] (m5) -- node[lg, above right]{no} (m6);
-\draw[eg] (m6) -- node[lg, above left]{sin año} (m7);
-\draw[eg] (m6) -- node[lg, above right]{con año} (m8);
-\draw[eg] (m7) -- (m9); \draw[eg] (m8) -- (m9);
-\end{tikzpicture}
-\figurenote{Fuente: elaboración propia.}
+\caption{Ejecución con pytest de las pruebas unitarias del módulo F2}
+\label{fig:pytest-f2}
+\includegraphics[width=0.8\linewidth]{../evidencias/unitarias/f2_pytest.png}
+\figurenote{Salida de \codigo{pytest -v} del 1 de diciembre de 2026. Fuente: elaboración propia.}
 \end{figure}
 
-\paragraph{Complejidad ciclomática.} $V(G) = A - N + 2 = 12 - 9 + 2 = 5$, y con los predicados 1, 2, 5 y 6, $V(G) = P + 1 = 5$; coincide con la herramienta. Los nodos 1 y 5 evalúan la misma variable (\codigo{is_permanent}), por lo que los caminos que mezclan «permanente» en una decisión y «no permanente» en la otra son \textbf{no factibles}. Probamos los cuatro caminos factibles de la base y el camino C5, que es combinación lineal de C2, C3 y C4.
-
 \begin{table}[H]
-\caption{Caminos de \codigo{_monthly_range} (hoy = 21/11/2026)}
-\label{tab:caminos-mensual}
+\caption{Evaluación de las pruebas del módulo F2}
+\label{tab:eval-f2}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{0.8cm} L{2.8cm} L{3.6cm} Y L{1.4cm}}
+\begin{tabularx}{\linewidth}{L{2.6cm} L{4.8cm} Y}
 \toprule
-Camino & Secuencia & Datos & Esperado & Obtenido \\
+Caso de prueba & Imagen de la prueba & Resultado \\
 \midrule
-C1 & 1-3-5-7-9 & permanente; mes 2/2028 & 01/11/2026 a 30/11/2026 & Igual \\
-C2 & 1-2-4-5-6-8-9 & mes 2, año 2028 & 01/02/2028 a 29/02/2028 & Igual \\
-C3 & 1-2-3-5-6-8-9 & sin mes, año 2027 & 01/11/2027 a 30/11/2027 & Igual \\
-C4 & 1-2-4-5-6-7-9 & mes 4, sin año & 01/04/2026 a 30/04/2026 & Igual \\
-C5 & 1-2-3-5-6-7-9 & sin mes ni año & 01/11/2026 a 30/11/2026 & Igual \\
-\bottomrule
-\end{tabularx}
-\tablenote{Prueba \codigo{test_camino_basico_rango_mensual}; los demás períodos se cubren con \codigo{test_rango_*}. Fuente: elaboración propia.}
-\end{table}
-
-\subsection{Funcionalidad F3: Gestionar meta de ahorro}
-
-\subsubsection{Clases de equivalencia}
-
-\begin{table}[H]
-\caption{Clases de equivalencia de F3 (\codigo{SavingGoalCreate} y \codigo{useMetaForm})}
-\label{tab:ce-f3}
-\footnotesize
-\begin{tabularx}{\linewidth}{L{2.4cm} L{3.4cm} L{1cm} Y L{1.6cm}}
-\toprule
-Variable & Condición & Clase & Ejemplo & Tipo \\
+CPU-07 & Figura \ref{fig:pytest-f2}, \codigo{test_presupuesto_mes_invalido} (3 casos) & Exitoso. Antes el mes 13 daba error 500 (D-03) \\
+CPU-08 & Figura \ref{fig:pytest-f2}, \codigo{test_presupuesto_mes_limite_valido} (2 casos) & Exitoso \\
+CPU-09 & Figura \ref{fig:pytest-f2}, \codigo{test_presupuesto_periodo_y_anio} (5 casos) & Exitoso \\
+CPU-10 & Figura \ref{fig:pytest-f2}, \codigo{test_presupuesto_unico_exige_fechas_ordenadas} & Exitoso \\
+CPU-11 & Figura \ref{fig:pytest-f2}, \codigo{test_camino_basico_presupuesto_unico} (5 caminos) & Exitoso \\
+CPU-12 & Figura \ref{fig:pytest-f2}, \codigo{test_rango_*} y \codigo{test_camino_basico_rango_mensual} (17 casos) & Exitoso \\
 \midrule
-name & No vacío tras quitar espacios & CE1 & Viaje & Válida \\
-name & Vacío o solo espacios & CE2 & «   » & Inválida \\
-target\_amount & $> 0$ y múltiplo de 1000 & CE3 & 300\,000 & Válida \\
-target\_amount & $\leq 0$ & CE4 & 0 & Inválida \\
-target\_amount & $> 0$ no múltiplo de 1000 & CE5 & 1\,500 & Inválida (cliente) \\
-end\_date & $\geq$ hoy & CE6 & hoy + 29 & Válida \\
-end\_date & $<$ hoy & CE7 & ayer & Inválida \\
-end\_date & Ausente & CE8 & — & Válida (30 días) \\
-Fechas & inicio $>$ fin & CE9 & +10 y +1 días & Inválida \\
+Observaciones técnicas & \multicolumn{2}{L{8.6cm}}{33 casos ejecutados, 33 aprobados. El defecto D-03 venía de que el mes no se validaba y \codigo{calendar.monthrange} fallaba al calcular el período.} \\
+Observaciones funcionales & \multicolumn{2}{L{8.6cm}}{Con el mes 13 el usuario veía un error genérico; ahora ve «El mes debe estar entre 1 y 12».} \\
+Concepto final & \multicolumn{2}{L{8.6cm}}{Aprobado.} \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\subsubsection{Valores límite}
+% ---------------------------------------------------------------------
+\subsection{Validación del módulo F3: Gestionar meta de ahorro}
+% ---------------------------------------------------------------------
+
+\textbf{Nombre del módulo:} Metas de ahorro. \textbf{Caso de uso:} CU03 Gestionar meta de ahorro (RF15, RF16). \textbf{Interfaz de entrada:} ventana «Nueva Meta de Ahorro» (Figura \ref{fig:ui-f3}). \textbf{Condición inicial propia:} el usuario está en la vista Metas y pulsa «+ Nueva Meta».
+
+\begin{figure}[H]
+\centering
+\caption{Interfaz de entrada del módulo F3: ventana «Nueva Meta de Ahorro»}
+\label{fig:ui-f3}
+\includegraphics[width=0.55\linewidth]{producto/modal_meta.png}
+\figurenote{Fuente: elaboración propia.}
+\end{figure}
+
+\subsubsection{A. Análisis de las pruebas}
+
+\paragraph{a. Clases de equivalencia.} La ventana tiene cuatro campos con reglas; la imagen es opcional y no se valida.
 
 \begin{table}[H]
-\caption{Valores límite de F3}
-\label{tab:vl-f3}
+\caption{Condiciones de entrada y clases de equivalencia del módulo F3}
+\label{tab:ce-f3}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{3.2cm} L{3.4cm} L{3cm} Y}
+\begin{tabularx}{\linewidth}{L{2.2cm} L{2.4cm} Y Y}
 \toprule
-Límite & Valor & Esperado & Obtenido (antes → después) \\
+Campo & Tipo de condición & Clases válidas & Clases inválidas \\
 \midrule
-Fecha inferior & end\_date = ayer & 422 & 422 → 422 \\
-Duración mínima & 1 día, 50\,000 & \{1: 50\,000\} & Igual → Igual \\
-Dos días & 2 días, 1\,000 COP & Suma 1\,000, cuotas $\geq 0$ & Igual → Igual \\
-Objetivo $<$ días × unidad & 15 días, 1\,000 COP & Cuotas $\geq 0$, suma 1\,000 & \textbf{día 15 = $-400$ (D-01)} → 10 × 100 y 5 × 0 \\
-Sin fecha final & end\_date ausente & 31 cuotas & \textbf{500 (D-07)} → 31 cuotas \\
+Nombre & Valor obligatorio & V1: texto con al menos un carácter que no sea espacio & N1: vacío o solo espacios \\
+Monto objetivo & Rango & V2: $x > 0$ y múltiplo de 1\,000 & N2: $x \leq 0$; N3: $x > 0$ que no es múltiplo de 1\,000 \\
+Fecha de fin & Rango & V3: hoy o una fecha futura & N4: una fecha pasada \\
+Fecha de inicio & Opcional y lógica & V4: vacía (hoy); V5: anterior o igual a la de fin & N5: posterior a la de fin \\
 \bottomrule
 \end{tabularx}
-\tablenote{Pruebas \codigo{test_plan_suma_objetivo_y_sin_negativos}, \codigo{test_d01_caso_reportado_1000_en_15_dias} y \codigo{test_pi10_d07_meta_sin_fecha_final}. Fuente: elaboración propia.}
+\tablenote{N3 la controla el formulario («El monto debe ser un número redondo»). Fuente: elaboración propia.}
 \end{table}
 
-\subsubsection{Camino básico: \texorpdfstring{\codigo{saving_service.generate_daily_amounts}}{saving_service.generate_daily_amounts}}
+\begin{table}[H]
+\caption{Casos de prueba por clases de equivalencia del módulo F3}
+\label{tab:cpce-f3}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.1cm} L{1.6cm} L{1.8cm} L{2.2cm} L{2.2cm} Y}
+\toprule
+Caso & Nombre & Monto & Inicio & Fin & Clases cubiertas \\
+\midrule
+CE-15 & Viaje & 1\,000 & — & — & V1, V2, V4 \\
+CE-16 & «\ \ \ » & 1\,000 & — & — & N1 \\
+CE-17 & Viaje & 0; $-1\,000$ & — & — & N2 \\
+CE-18 & Viaje & 1\,000 & — & ayer & N4 \\
+CE-19 & Viaje & 1\,000 & hoy + 10 & hoy + 1 & N5 \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+\paragraph{b. Valores límite.} Se aplican al monto objetivo y a la duración del plan, que es lo que cambia el reparto de las cuotas.
+
+\begin{table}[H]
+\caption{Casos de prueba por valores límite del módulo F3}
+\label{tab:vl-f3}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2cm} L{3cm} Y L{3.4cm}}
+\toprule
+Campo & Datos de entrada & Escenario & Antes → después \\
+\midrule
+Monto objetivo & 0 & Límite excluido: se rechaza & No medido → 422 \\
+Monto objetivo & 1\,000 & Mínimo múltiplo de 1\,000: se acepta & No medido → Aceptado \\
+Fecha de fin & ayer & Debajo del mínimo: se rechaza & 422 → 422 \\
+Duración & 1 día, 50\,000 & Mínimo: una sola cuota de 50\,000 & Igual → Igual \\
+Duración & 2 días, 1\,000 & Dos cuotas que suman 1\,000 & Igual → Igual \\
+Monto y duración & 1\,000 en 15 días & Objetivo menor que días × \$100: ninguna cuota negativa & \textbf{Día 15 = $-400$ (D-01)} → 10 cuotas de 100 y 5 de 0 \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+\paragraph{c. Camino básico.} Caso de uso: CU03 Gestionar meta de ahorro. Al guardar la ventana, el backend arma el plan de cuotas diarias con \codigo{saving_service.generate_daily_amounts}.
 
 \begin{minted}[fontsize=\footnotesize, linenos, frame=single]{python}
 def generate_daily_amounts(start_date, end_date, target_amount, currency=DEFAULT_CURRENCY):
-    end_date = end_date or start_date + timedelta(days=DEFAULT_DURATION_DAYS)  # nodos 1-3
+    end_date = end_date or start_date + timedelta(days=DEFAULT_DURATION_DAYS)  # nodos 1 y 2
     num_days = (end_date - start_date).days + 1
     if num_days <= 0:                                                         # nodo 3
         raise ValueError("La fecha de fin debe ser después de la fecha de inicio")  # nodo 4
@@ -310,13 +491,16 @@ def generate_daily_amounts(start_date, end_date, target_amount, currency=DEFAULT
     if target < num_days * min_unit:                                          # nodo 7
         return _distribute_insufficient(target, num_days, min_unit)           # nodo 8
     return _distribute_variable(target, num_days, min_unit)                   # nodo 9
+                                                                              # nodo 10: fin
 \end{minted}
+
+La línea 2 contiene una decisión: si \codigo{end_date} viene vacío (nodo 1), se toma la fecha de inicio más 30 días (nodo 2).
 
 \begin{figure}[H]
 \centering
 \caption{Grafo de flujo de \codigo{generate_daily_amounts}}
 \label{fig:grafo-plan}
-\begin{tikzpicture}[node distance=7mm and 12mm]
+\begin{tikzpicture}[node distance=8mm and 16mm]
 \node[ngp] (g1) {1};
 \node[ng, right=of g1] (g2) {2};
 \node[ngp, below=of g1] (g3) {3};
@@ -326,97 +510,115 @@ def generate_daily_amounts(start_date, end_date, target_amount, currency=DEFAULT
 \node[ngp, below=of g5] (g7) {7};
 \node[ng, right=of g7] (g8) {8};
 \node[ng, below=of g7] (g9) {9};
-\node[ng, right=32mm of g7] (g10) {10};
+\node[ng, right=34mm of g9] (g10) {10};
 \draw[eg] (g1) -- node[lg, above]{sin fin} (g2);
 \draw[eg] (g1) -- (g3);
 \draw[eg] (g2) -- (g3);
 \draw[eg] (g3) -- node[lg, above]{$\leq 0$} (g4);
 \draw[eg] (g3) -- (g5);
-\draw[eg] (g5) -- node[lg, above]{= 1} (g6);
+\draw[eg] (g5) -- node[lg, above]{$= 1$} (g6);
 \draw[eg] (g5) -- (g7);
 \draw[eg] (g7) -- node[lg, above]{insuf.} (g8);
-\draw[eg] (g7) -- node[lg, left]{normal} (g9);
-\draw[eg] (g4) -| (g10); \draw[eg] (g6) -| (g10); \draw[eg] (g8) -- (g10); \draw[eg] (g9) -| (g10);
+\draw[eg] (g7) -- (g9);
+\draw[eg] (g9) -- (g10);
+\draw[eg] (g4) -| (g10); \draw[eg] (g6) -| (g10); \draw[eg] (g8) -| (g10);
 \end{tikzpicture}
-\figurenote{Fuente: elaboración propia.}
+\figurenote{Los nodos grises son predicados. Fuente: elaboración propia.}
 \end{figure}
 
-\paragraph{Complejidad ciclomática.} $V(G) = A - N + 2 = 13 - 10 + 2 = 5$; con los predicados 1, 3, 5 y 7, $V(G) = P + 1 = 5$. Antes de la refactorización la función tenía $V(G) = 7$ y dos bucles; ahora el reparto está en \codigo{_distribute_insufficient} y \codigo{_distribute_variable}, que se prueban a través de los caminos C4 y C5.
+\paragraph{Complejidad ciclomática.} $A = 13$ y $N = 10$: $V(G) = 13 - 10 + 2 = 5$. Con los predicados 1, 3, 5 y 7: $V(G) = 4 + 1 = 5$. El grafo tiene 5 regiones. Hay que probar 5 caminos.
 
 \begin{table}[H]
 \caption{Caminos independientes de \codigo{generate_daily_amounts}}
 \label{tab:caminos-plan}
 \footnotesize
-\begin{tabularx}{\linewidth}{L{0.8cm} L{2.4cm} L{3.6cm} Y}
+\begin{tabularx}{\linewidth}{L{1.2cm} L{2.6cm} L{3.4cm} Y}
 \toprule
-Camino & Secuencia & Datos & Resultado (después) \\
+Camino & Secuencia & Datos de entrada & Escenario \\
 \midrule
-C1 & 1-2-3-5-7-9-10 & 01/01/2026, sin fin, 310\,000 & 31 cuotas, suma 310\,000 (aprobado) \\
-C2 & 1-3-4-10 & fin anterior al inicio & \codigo{ValueError} (aprobado) \\
-C3 & 1-3-5-6-10 & 1 día, 50\,000 & \{1: 50\,000\} (aprobado) \\
-C4 & 1-3-5-7-8-10 & 15 días, 1\,000 COP & 10 cuotas de 100 y 5 de 0 (aprobado; antes: $-400$, D-01) \\
-C5 & 1-3-5-7-9-10 & 30 días, 300\,000 COP & 30 cuotas múltiplos de 100, suma 300\,000 (aprobado) \\
+C1 & 1-2-3-5-7-9-10 & inicio 01/01/2026, sin fin, 310\,000 & Plan de 31 cuotas que suman 310\,000 \\
+C2 & 1-3-4-10 & inicio 10/01/2026, fin 01/01/2026 & \codigo{ValueError} \\
+C3 & 1-3-5-6-10 & 1 día, 50\,000 & Una cuota de 50\,000 \\
+C4 & 1-3-5-7-8-10 & 15 días, 1\,000 & 10 cuotas de 100 y 5 de 0; antes el día 15 quedaba en $-400$ (D-01) \\
+C5 & 1-3-5-7-9-10 & 30 días, 300\,000 & 30 cuotas múltiplos de 100 que suman 300\,000 \\
 \bottomrule
 \end{tabularx}
-\tablenote{Pruebas \codigo{test_plan_*} y \codigo{test_d01_*}; \codigo{test_plan_es_determinista} verifica además que la semilla produce siempre el mismo plan. Fuente: elaboración propia.}
+\tablenote{Pruebas \codigo{test_plan_sin_fecha_fin_usa_31_dias} (C1), \codigo{test_plan_fecha_fin_anterior_lanza_error} (C2), \codigo{test_plan_suma_objetivo_y_sin_negativos} (C3 y C5) y \codigo{test_d01_caso_reportado_1000_en_15_dias} (C4). Fuente: elaboración propia.}
 \end{table}
 
-\subsection{Diseño de casos de prueba}
+\subsubsection{B. Diseño de casos de prueba}
 
-{\footnotesize\renewcommand{\arraystretch}{1.2}
-\begin{longtable}{L{1.8cm} L{0.9cm} L{3.2cm} L{6.6cm} L{1cm}}
-\caption{Casos de prueba unitarios y su prueba automatizada}\label{tab:cpu}\\
+\begin{table}[H]
+\caption{Casos de prueba unitarios del módulo F3}
+\label{tab:cpu-f3}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{1.3cm} L{2.4cm} L{2.6cm} L{1.4cm} Y}
 \toprule
-ID & Func. & Técnica y clase & Prueba en \codigo{test_unitarias.py} & Casos \\
+ID & Técnica & Datos & Tipo & Resultado esperado y prueba pytest \\
 \midrule
-\endfirsthead
-\toprule
-ID & Func. & Técnica y clase & Prueba en \codigo{test_unitarias.py} & Casos \\
-\midrule
-\endhead
+CPU-13 & CE-16, CE-18, CE-19 & Nombre vacío; fin ayer; inicio después del fin & No válido & Error de validación (\codigo{test_meta_fecha_pasada_y_orden}) \\
+CPU-14 & CE-15, CE-17, VL & Monto 0, $-1\,000$ y 1\,000 & Ambos & Rechaza 0 y $-1\,000$; acepta 1\,000 (\codigo{test_meta_monto_objetivo}) \\
+CPU-15 & VL y caminos C3, C5 & 8 combinaciones de días, monto y moneda & Válido & Suma exacta y ninguna cuota negativa (\codigo{test_plan_suma_objetivo_y_sin_negativos}) \\
+CPU-16 & Camino C4 & 1\,000 en 15 días & Válido & Día 15 $\geq 0$ y suma 1\,000 (\codigo{test_d01_caso_reportado_1000_en_15_dias}) \\
+CPU-17 & Caminos C1 y C2 & Sin fecha de fin; fechas invertidas & Ambos & 31 cuotas; \codigo{ValueError} (\codigo{test_plan_sin_fecha_fin_*}, \codigo{test_plan_fecha_fin_anterior_*}) \\
+CPU-18 & Progreso & Días 1 y 2 marcados de un plan de 3 & Válido & 40\,\% ahorrado (\codigo{test_calculate_progress}, \codigo{test_plan_es_determinista}) \\
 \bottomrule
-\endfoot
-CPU-01–03 & F1 & CE2, CE3; VL & \codigo{test_transaccion_monto_invalido} & 3 \\
-CPU-04–06 & F1 & CE1; VL & \codigo{test_transaccion_monto_valido} & 3 \\
-CPU-07 & F1 & CE5 & \codigo{test_transaccion_tipo_invalido} & 1 \\
-CPU-08–18 & F1 & Camino básico C1–C8 & \codigo{test_toca_hoy}, \codigo{test_toca_hoy_sin_fecha} & 11 \\
-CPU-19–21 & F2 & CE6; VL & \codigo{test_presupuesto_mes_invalido} & 3 \\
-CPU-22–23 & F2 & CE5; VL & \codigo{test_presupuesto_mes_limite_valido} & 2 \\
-CPU-24 & F2 & CE10 & \codigo{test_presupuesto_unico_exige_fechas_ordenadas} & 1 \\
-CPU-25–29 & F2 & VL (meses de 28 a 31 días) & \codigo{test_rango_mensual_valores_limite} & 5 \\
-CPU-30–34 & F2 & Camino básico C1–C5 & \codigo{test_camino_basico_rango_mensual} & 5 \\
-CPU-35–41 & F2 & Otros períodos & \codigo{test_rango_diario_*}, \codigo{test_rango_semanal_*}, \codigo{test_rango_mensual_permanente_*}, \codigo{test_rango_unico}, \codigo{test_rango_por_defecto} & 7 \\
-CPU-42 & F3 & CE2, CE7, CE9 & \codigo{test_meta_fecha_pasada_y_orden} & 1 \\
-CPU-43–50 & F3 & VL y caminos C3–C5 & \codigo{test_plan_suma_objetivo_y_sin_negativos} & 8 \\
-CPU-51 & F3 & Camino C4 (D-01) & \codigo{test_d01_caso_reportado_1000_en_15_dias} & 1 \\
-CPU-52 & F3 & Determinismo & \codigo{test_plan_es_determinista} & 1 \\
-CPU-53 & F3 & Camino C2 & \codigo{test_plan_fecha_fin_anterior_lanza_error} & 1 \\
-CPU-54 & F3 & Camino C1 & \codigo{test_plan_sin_fecha_fin_usa_31_dias} & 1 \\
-CPU-55 & F3 & Progreso & \codigo{test_calculate_progress} & 1 \\
-CPU-56–58 & F1 & CE9 (D-14) & \codigo{test_d14_recurrente_exige_frecuencia_valida} & 3 \\
-\midrule
-\multicolumn{4}{l}{Total} & 58 \\
-\end{longtable}
-}
-\vspace{-1em}
-{\small\textit{Nota.} Fuente: elaboración propia.}
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
 
-\subsection{Ejecución y evaluación}
-
-Las pruebas se ejecutan desde \codigo{backend/} con \codigo{python -m pytest --cov=app}. La salida completa de la segunda ejecución está en \codigo{docs/reporte_cobertura.txt}; su resumen es:
-
-\begin{minted}[fontsize=\footnotesize, frame=single]{text}
-tests/test_unitarias.py ....................................... 58 passed
-tests/test_integracion.py ..................................... 39 passed
-TOTAL   879 sentencias   41 sin cubrir   95 % de cobertura
-97 passed in 29.74s
-\end{minted}
+\subsubsection{C. Ejecución y evaluación de las pruebas}
 
 \begin{figure}[H]
 \centering
-\caption{Reporte de cobertura de pytest-cov (segunda ejecución)}
+\caption{Ejecución con pytest de las pruebas unitarias del módulo F3}
+\label{fig:pytest-f3}
+\includegraphics[width=0.8\linewidth]{../evidencias/unitarias/f3_pytest.png}
+\figurenote{Salida de \codigo{pytest -v} del 1 de diciembre de 2026. Fuente: elaboración propia.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\caption{El defecto D-01 en la interfaz, antes de la corrección: cuota negativa el día 15}
+\label{fig:d01-antes}
+\includegraphics[width=0.6\linewidth]{previo/pa07_antes_cuota_negativa.png}
+\figurenote{Meta de \$1\,000 en 15 días, primera ejecución. Fuente: elaboración propia.}
+\end{figure}
+
+\begin{table}[H]
+\caption{Evaluación de las pruebas del módulo F3}
+\label{tab:eval-f3}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{2.6cm} L{4.8cm} Y}
+\toprule
+Caso de prueba & Imagen de la prueba & Resultado \\
+\midrule
+CPU-13 & Figura \ref{fig:pytest-f3}, \codigo{test_meta_fecha_pasada_y_orden} & Exitoso \\
+CPU-14 & Figura \ref{fig:pytest-f3}, \codigo{test_meta_monto_objetivo} (3 casos) & Exitoso \\
+CPU-15 & Figura \ref{fig:pytest-f3}, \codigo{test_plan_suma_objetivo_y_sin_negativos} (8 casos) & Exitoso \\
+CPU-16 & Figura \ref{fig:pytest-f3}, \codigo{test_d01_caso_reportado_1000_en_15_dias} & Exitoso. Antes fallaba (Figura \ref{fig:d01-antes}) \\
+CPU-17 & Figura \ref{fig:pytest-f3}, \codigo{test_plan_sin_fecha_fin_usa_31_dias} y \codigo{test_plan_fecha_fin_anterior_lanza_error} & Exitoso \\
+CPU-18 & Figura \ref{fig:pytest-f3}, \codigo{test_calculate_progress} y \codigo{test_plan_es_determinista} & Exitoso \\
+\midrule
+Observaciones técnicas & \multicolumn{2}{L{8.6cm}}{17 casos ejecutados, 17 aprobados. La caja blanca encontró D-01: el camino C4 no existía y el último día absorbía un residuo negativo. Ahora ese reparto está en \codigo{_distribute_insufficient}.} \\
+Observaciones funcionales & \multicolumn{2}{L{8.6cm}}{Antes el usuario veía una cuota de $-\$400$ en el reto; ahora ve cuotas de \$100 y de \$0.} \\
+Concepto final & \multicolumn{2}{L{8.6cm}}{Aprobado.} \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Resumen de las pruebas unitarias}
+% ---------------------------------------------------------------------
+
+Las pruebas se ejecutan desde \codigo{backend/} con \codigo{python -m pytest --cov=app}. La salida completa está en \codigo{docs/reporte_cobertura.txt}.
+
+\begin{figure}[H]
+\centering
+\caption{Reporte de cobertura de pytest-cov}
 \label{fig:cobertura}
-\includegraphics[width=0.85\linewidth]{../evidencias/cobertura_html.png}
+\includegraphics[width=0.85\linewidth]{../evidencias/cobertura_terminal.png}
 \figurenote{Fuente: elaboración propia con coverage.py 7.17.4.}
 \end{figure}
 
@@ -426,17 +628,17 @@ TOTAL   879 sentencias   41 sin cubrir   95 % de cobertura
 \footnotesize
 \begin{tabularx}{\linewidth}{L{4cm} Y Y}
 \toprule
-Medida & Primera ejecución (25/10/2026) & Segunda ejecución (21/11/2026) \\
+Medida & Primera ejecución (25/10/2026) & Ejecución del 01/12/2026 \\
 \midrule
-Casos ejecutados & 49 (unittest, código extraído con \codigo{ast}) & 58 (pytest sobre los módulos reales) \\
-Aprobados & 48 (98,0\,\%) & 58 (100\,\%) \\
+Casos ejecutados & 49 & 75 (25 de F1, 33 de F2 y 17 de F3) \\
+Aprobados & 48 (98,0\,\%) & 75 (100\,\%) \\
 Fallidos & 1 (D-01) & 0 \\
-Defectos documentados & D-01, D-02, D-03 & Corregidos y verificados \\
-Cobertura de caminos (3 métodos) & 100\,\% de los caminos de la base & 100\,\% de los caminos factibles \\
-Cobertura de líneas del backend & No medida (0\,\% en SonarQube) & 95\,\% (unitarias + integración) \\
+Defectos encontrados & D-01, D-02, D-03 & Corregidos y verificados \\
+Caminos del camino básico & 3 métodos sin relación con la interfaz & 14 caminos de los 3 métodos de los formularios, todos aprobados \\
+Cobertura de líneas del backend & No medida & 96\,\% (unitarias e integración, 115 pruebas) \\
 \bottomrule
 \end{tabularx}
 \tablenote{Fuente: elaboración propia.}
 \end{table}
 
-\paragraph{Conclusión.} Todas las pruebas unitarias pasan y la cobertura del backend (95\,\%) supera el objetivo de RNF09 (80\,\%). Los módulos de reglas de negocio (\codigo{budget_service}, \codigo{saving_service} y \codigo{category_service}) tienen entre 98 y 100\,\% de cobertura. La caja blanca encontró el defecto D-01, que la validación del cliente no prevenía, y la caja negra encontró las validaciones ausentes D-02 y D-03; las tres quedaron corregidas y cubiertas por pruebas que fallaban antes del cambio y pasan después.
+\paragraph{Conclusión.} Las 75 pruebas unitarias pasan. Los módulos de reglas de negocio (\codigo{budget_service}, \codigo{saving_service} y \codigo{category_service}) tienen entre 98 y 100\,\% de cobertura, y el backend completo, 96\,\%. La caja blanca encontró D-01, que el formulario no prevenía, y la caja negra encontró las validaciones que faltaban (D-02 y D-03). Las tres correcciones tienen una prueba que fallaba antes del cambio y pasa después.

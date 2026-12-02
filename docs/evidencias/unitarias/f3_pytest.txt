@@ -1,0 +1,22 @@
+============================= test session starts =============================
+collecting ... collected 75 items / 58 deselected / 17 selected
+
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[1-50000-COP] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[15-1000-COP] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[30-2000-COP] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[10-999-COP] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[30-300000-COP] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[365-10000000-COP] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[30-1500.5-USD] PASSED
+tests/test_unitarias.py::test_plan_suma_objetivo_y_sin_negativos[2-1000-COP] PASSED
+tests/test_unitarias.py::test_d01_caso_reportado_1000_en_15_dias PASSED
+tests/test_unitarias.py::test_plan_es_determinista PASSED
+tests/test_unitarias.py::test_plan_fecha_fin_anterior_lanza_error PASSED
+tests/test_unitarias.py::test_plan_sin_fecha_fin_usa_31_dias PASSED
+tests/test_unitarias.py::test_calculate_progress PASSED
+tests/test_unitarias.py::test_meta_fecha_pasada_y_orden PASSED
+tests/test_unitarias.py::test_meta_monto_objetivo[0-False] PASSED
+tests/test_unitarias.py::test_meta_monto_objetivo[-1000-False] PASSED
+tests/test_unitarias.py::test_meta_monto_objetivo[1000-True] PASSED
+
+====================== 17 passed, 58 deselected in 1.65s ======================

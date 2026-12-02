@@ -15,9 +15,29 @@ Cada prueba de sistema verifica uno o más requisitos no funcionales de la Tabla
 \figurenote{#4}
 \end{figure}}
 
+% \ficha{tipo}{etiqueta}{nombre}{descripción}{ambiente}{herramienta}{detalle}{resultado}
+\newcommand{\ficha}[8]{%
+\begin{table}[H]
+\caption{Ficha de la prueba de #1}
+\label{#2}
+\footnotesize
+\begin{tabularx}{\linewidth}{L{4.4cm} Y}
+\toprule
+Tipo de prueba & \MakeUppercase{#1} \\
+Nombre de la prueba & #3 \\
+Descripción de la prueba & #4 \\
+Ambiente o condiciones previas & #5 \\
+Herramientas y metodología & #6 \\
+Detalle de la ejecución (pantallazos) & #7 \\
+Resultado de la prueba & #8 \\
+\bottomrule
+\end{tabularx}
+\tablenote{Fuente: elaboración propia.}
+\end{table}}
+
 \subsection{Pruebas de seguridad}
 
-\paragraph{Diseño.} Escaneo pasivo y activo con OWASP ZAP sobre el frontend y la API, verificación del control de acceso y revisión del código según el OWASP Top 10 \parencite{owasp2021}.
+\ficha{seguridad}{tab:ficha-seguridad}{Escaneo de vulnerabilidades y control de acceso}{Escaneo pasivo del frontend y escaneo activo de la API a partir de su especificación OpenAPI; además, pruebas de acceso sin token, aislamiento entre usuarios, CORS y almacenamiento de contraseñas (RNF01 a RNF04, RNF12 y RNF13).}{Aplicación desplegada en Vercel y API en Render activas; Docker Desktop en marcha; para las pruebas con pytest, base SQLite en memoria con dos usuarios.}{OWASP ZAP 2.16.1 en Docker (\codigo{zap-baseline.py} y \codigo{zap-api-scan.py}) siguiendo el OWASP Top 10 \parencite{owasp2021}; pytest para el control de acceso.}{Figuras \ref{fig:zap-front} y \ref{fig:zap-api}; casos PS-01 a PS-09 en la Tabla \ref{tab:seguridad}.}{Frontend: \resZapFrontend. API: \resZapApi. Sin alertas de riesgo alto; las credenciales codificadas (D-06) se eliminaron.}
 
 {\footnotesize\renewcommand{\arraystretch}{1.15}
 \begin{longtable}{L{1cm} L{3.2cm} L{1.3cm} L{3.8cm} L{3.4cm}}
@@ -58,7 +78,7 @@ docker run -t ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
 
 \subsection{Pruebas de rendimiento}
 
-\paragraph{Diseño.} El plan de JMeter (\codigo{tests/carga/shiftcash.jmx}, Apéndice \ref{ap:jmeter}) usa 50 usuarios virtuales, 60 s de rampa y 10 iteraciones; cada iteración hace \codigo{GET /transactions/}, \codigo{GET /budgets/} y \codigo{POST /transactions/}, es decir, 1\,500 peticiones. El servidor se elige con propiedades (\codigo{-Jhost}, \codigo{-Jport}, \codigo{-Jprotocol}), de modo que el mismo archivo sirve para la ejecución local y para Render. Criterio (RNF11): percentil 90 $< 2$ s y error $< 1$\,\%.
+\ficha{rendimiento}{tab:ficha-rendimiento}{Carga con 50 usuarios simultáneos}{50 usuarios virtuales entran durante 60 s y cada uno hace 10 rondas de \codigo{GET /transactions/}, \codigo{GET /budgets/} y \codigo{POST /transactions/}: 1\,500 peticiones. Criterio (RNF11): percentil 90 menor que 2 s y error menor que 1\,\%.}{API local con Uvicorn y la base de datos de demostración; un usuario de prueba con su token JWT.}{Apache JMeter 5.6.3, plan \codigo{tests/carga/shiftcash.jmx} y reporte HTML del panel de JMeter.}{Figura \ref{fig:jmeter}; resultados en la Tabla \ref{tab:rendimiento}.}{0\,\% de error y percentil 90 de 22 ms: cumple RNF11. No se repitió contra Render: \resJmeterRender.}
 
 \paragraph{Corrección de la inconsistencia anterior.} En la primera ejecución el diseño decía 60 s de rampa, con \codigo{POST} y contra Render, pero se ejecutó con 30 s, en local y solo con \codigo{GET}. En la segunda ejecución el plan y la ejecución coinciden: 60 s de rampa e incluye \codigo{POST /transactions/}.
 
@@ -91,6 +111,8 @@ Contra la API en Render & No se ejecutó & \resJmeterRender \\
 
 \subsection{Pruebas de usabilidad}
 
+\ficha{usabilidad}{tab:ficha-usabilidad}{Accesibilidad y tarea cronometrada de registrar un gasto}{Auditoría de accesibilidad de la interfaz y tarea PU-06: cinco personas, sin ayuda, registran un gasto de \$25\,000 (RNF07 y RNF14).}{Aplicación desplegada; cada participante con una cuenta y la sesión iniciada; un integrante cronometra sin intervenir.}{Lighthouse (Chrome) para la accesibilidad; cronómetro y registro en el formato del Apéndice \ref{ap:acta}.}{Tabla \ref{tab:usabilidad}; reporte de Lighthouse en la Tercera parte.}{Accesibilidad de 95 (objetivo: 90 o más). Mediana de PU-06: \resPUMediana{} s, éxito \resPUExito{} (objetivo: 60 s o menos y 90\,\%).}
+
 \begin{table}[H]
 \caption{Pruebas de usabilidad}
 \label{tab:usabilidad}
@@ -115,6 +137,8 @@ PU-07 & Aviso cuando la API está despertando & RNF10 & No existía & «Desperta
 
 \subsection{Pruebas de portabilidad}
 
+\ficha{portabilidad}{tab:ficha-portabilidad}{Compatibilidad entre navegadores y anchos de pantalla}{Abrir la aplicación desplegada en varios navegadores y sistemas operativos y en un ancho de celular, y revisar que no haya defectos que bloqueen el uso (RNF06).}{Aplicación desplegada en Vercel; cuenta gratuita de LambdaTest.}{LambdaTest Real Time; emulación móvil de 375 × 812 px en el navegador.}{Figura \ref{fig:lambdatest}; matriz en la Tabla \ref{tab:portabilidad}.}{Correcta en Chrome y Firefox de escritorio y en 375 px. Edge y Safari: \resLambdaEscritorio.}
+
 \begin{table}[H]
 \caption{Matriz de portabilidad}
 \label{tab:portabilidad}
@@ -138,6 +162,8 @@ Safari iOS y Chrome Android (dispositivos reales) & LambdaTest & \resLambdaMovil
 
 \subsection{Pruebas de fiabilidad}
 
+\ficha{fiabilidad}{tab:ficha-fiabilidad}{Entradas inválidas, disponibilidad y errores bajo carga}{Enviar entradas inválidas a la API y comprobar que responde con un error controlado (4xx) y no con 500; medir la disponibilidad de la API desplegada y la tasa de error bajo carga (RNF05, RNF08, RNF10 y RNF11).}{API local para las pruebas automatizadas; API desplegada en Render para la disponibilidad.}{pytest (pruebas de integración), JMeter y la ruta \codigo{/salud}, que consulta la API y la base de datos.}{Tabla \ref{tab:fiabilidad}; ejecución de pytest en la Figura \ref{fig:pytest-integracion}.}{0 entradas inválidas con error 500 (antes 2: D-03 y D-07); 0\,\% de error en 1\,500 peticiones. Disponibilidad: \resDisponibilidadApi.}
+
 \begin{table}[H]
 \caption{Pruebas de fiabilidad}
 \label{tab:fiabilidad}
@@ -148,7 +174,7 @@ ID & Prueba & RNF & 25/10/2026 & 21/11/2026 \\
 \midrule
 PF-01 & Disponibilidad del frontend (Vercel) & RNF10 & Disponible (aprobado) & Disponible (aprobado) \\
 PF-02 & Disponibilidad de la API (Render) & RNF10 & \textbf{Más de 7 min sin respuesta} (D-09) & Mitigación lista (ping cada 10 min y aviso en la interfaz); \resDisponibilidadApi \\
-PF-03 & Exactitud de los cálculos & RNF08 & 48 de 49 casos (D-01) & 58 de 58 casos \\
+PF-03 & Exactitud de los cálculos & RNF08 & 48 de 49 casos (D-01) & 75 de 75 casos \\
 PF-04 & Entradas inválidas que provocan 500 & RNF05 & 2 (D-03 y D-07) & 0 \\
 PF-05 & Tasa de error bajo carga & RNF11 & 66,7\,\% con datos inválidos persistidos; 0\,\% sin ellos & 0\,\% en 1\,500 peticiones \\
 PF-06 & Idempotencia de las recurrencias & — & Solo análisis estático & Aprobado en ejecución (PI-08) \\
@@ -159,6 +185,8 @@ PF-06 & Idempotencia de las recurrencias & — & Solo análisis estático & Apro
 
 \subsection{Pruebas de mantenibilidad}
 
+\ficha{mantenibilidad}{tab:ficha-mantenibilidad}{Análisis estático y métricas del código}{Medir la complejidad, la duplicación, las incidencias y la cobertura del código, y revisar la separación por capas (RNF09).}{Repositorio en la rama \codigo{fix/defectos}; SonarQube en Docker con el informe de cobertura de pytest.}{SonarQube Community 26.11, \codigo{docs/scripts/metricas.py}, ESLint y pytest-cov.}{Figura \ref{fig:sonar-antes}; criterios en la Tabla \ref{tab:mantenibilidad}.}{\resSonar. Ninguna función supera una complejidad ciclomática de 10.}
+
 \begin{table}[H]
 \caption{Pruebas de mantenibilidad}
 \label{tab:mantenibilidad}
@@ -168,7 +196,7 @@ PF-06 & Idempotencia de las recurrencias & — & Solo análisis estático & Apro
 ID & Criterio & 25/10/2026 & 21/11/2026 \\
 \midrule
 PM-01 & Separación por capas & Cumple parcialmente: la lógica estaba en las rutas & Cumple: entidades, esquemas, servicios y rutas \\
-PM-02 & Pruebas automatizadas en el repositorio & \textbf{No existían}; el CI no probaba nada & 98 pruebas pytest, Cypress y Selenium; el CI corre pytest con cobertura \\
+PM-02 & Pruebas automatizadas en el repositorio & \textbf{No existían}; el CI no probaba nada & 115 pruebas pytest, Cypress y Selenium; el CI corre pytest con cobertura \\
 PM-03 & Funciones con complejidad $> 10$ & \textbf{3} (14, 13 y 13) & 0 (máximo 8) \\
 PM-04 & Duplicación & Construcción de \codigo{BudgetOut} y \codigo{SavingGoalOut} repetida 3 veces cada una & Una función por respuesta (\codigo{to_budget_out}, \codigo{to_goal_out}, \codigo{_to_transaction_out}) \\
 PM-05 & Código muerto & Cliente de Supabase, login comentado, \codigo{mockData.js} & Eliminado, junto con los esquemas \codigo{Token} y \codigo{ToggleDayRequest} \\
